@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=@PRODUCT_DISPLAY_NAME@
+GenericName=System Monitor
+Comment=@PRODUCT_SUMMARY@
+Exec=argussweep
+Icon=argussweep
+Categories=Qt;KDE;System;Monitor;
+Keywords=process;task manager;cpu;memory;disk;network;gpu;performance;usage;
+StartupNotify=true

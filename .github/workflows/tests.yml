@@ -1,0 +1,28 @@
+# Builds everything on Debian 13 and runs the test programs with the memory checkers.
+# The tests of the window need a KDE desktop: tests/run-app-tour.sh, by hand.
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - name: Tools to fetch the source
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates
+      # Not actions/checkout: it cannot fetch a repository with SHA-256 names, as this one is.
+      - name: Fetch the source
+        run: |
+          git config --global --add safe.directory "$PWD"
+          git clone --quiet "https://github.com/$GITHUB_REPOSITORY" .
+          git fetch --quiet origin "$GITHUB_REF"
+          git checkout --quiet FETCH_HEAD
+      - name: What the build needs
+        run: apt-get install -y --no-install-recommends build-essential python3 dbus-daemon $(grep -hv '^#' scripts/build-deps.txt scripts/run-deps.txt)
+      - name: Build and test
+        # As an ordinary user: the service refuses to run as root.
+        run: |
+          useradd --create-home tester
+          chown -R tester .
+          runuser -u tester -- scripts/test.sh

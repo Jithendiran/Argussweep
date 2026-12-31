@@ -1,0 +1,20 @@
+[Unit]
+Description=@PRODUCT_DISPLAY_NAME@: reads this computer for the apps that ask
+
+[Service]
+Type=dbus
+BusName=@PRODUCT_SERVICE_NAME@
+ExecStart=@LIBEXEC@/argussweepd
+Slice=background.slice
+# Low priority: measuring must not slow down what is measured.
+Nice=5
+MemoryMax=128M
+TasksMax=16
+# No ProtectSystem= or similar here: they would give the service its own view of the drives, and change what it measures.
+NoNewPrivileges=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+# AF_NETLINK: connections and Wi-Fi speed. AF_BLUETOOTH: how much data the adapter moved.
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_BLUETOOTH
+RestrictRealtime=yes
+SystemCallArchitectures=native

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-BUS Bus Configuration 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <!-- Only the administrator's helper can take the name. -->
+  <policy user="root">
+    <allow own="@PRODUCT_HELPER_NAME@"/>
+  </policy>
+  <!-- Anyone may ask; polkit decides about every single request. -->
+  <policy context="default">
+    <allow send_destination="@PRODUCT_HELPER_NAME@" send_interface="@PRODUCT_HELPER_NAME@"/>
+    <allow send_destination="@PRODUCT_HELPER_NAME@" send_interface="org.freedesktop.DBus.Introspectable"/>
+    <allow send_destination="@PRODUCT_HELPER_NAME@" send_interface="org.freedesktop.DBus.Peer"/>
+  </policy>
+</busconfig>

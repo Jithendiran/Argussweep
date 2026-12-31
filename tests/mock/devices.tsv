@@ -1,0 +1,167 @@
+# Invented hardware for app_screenshots. Tab separated: id, kind, parent, name, reading, value.
+# A value "12~6" means 12, moving up and down by at most 6.
+cpu	cpu		Nimbus X8 Processor	cpu.usage	24~14
+cpu	cpu		Nimbus X8 Processor	cpu.usage.user	17~10
+cpu	cpu		Nimbus X8 Processor	cpu.usage.kernel	6~3
+cpu	cpu		Nimbus X8 Processor	cpu.usage.interrupts	1.2~0.8
+cpu	cpu		Nimbus X8 Processor	cpu.iowait	0.8~0.7
+cpu	cpu		Nimbus X8 Processor	cpu.frequency	3900000000~500000000
+cpu	cpu		Nimbus X8 Processor	cpu.frequency.max	5200000000
+cpu	cpu		Nimbus X8 Processor	cpu.temperature	56~7
+cpu	cpu		Nimbus X8 Processor	cpu.power	34~14
+cpu	cpu		Nimbus X8 Processor	system.load	2.14 · 1.87 · 1.52
+cpu	cpu		Nimbus X8 Processor	system.uptime	19860
+cpu	cpu		Nimbus X8 Processor	cpu.cores	8
+cpu	cpu		Nimbus X8 Processor	cpu.sockets	1
+cpu	cpu		Nimbus X8 Processor	cpu.threads	16
+cpu	cpu		Nimbus X8 Processor	system.pressure.cpu	0.6~0.5
+cpu	cpu		Nimbus X8 Processor	system.pressure.memory	0
+cpu	cpu		Nimbus X8 Processor	system.pressure.io	0.2~0.2
+cpu	cpu		Nimbus X8 Processor	cpu.frequency.driver	acpi-cpufreq
+cpu	cpu		Nimbus X8 Processor	cpu.governor	schedutil
+cpu	cpu		Nimbus X8 Processor	cpu.boost	On
+cpu	cpu		Nimbus X8 Processor	cpu.frequency.min	600000000
+cpu	cpu		Nimbus X8 Processor	cpu.vendor	Nimbus
+cpu	cpu		Nimbus X8 Processor	cpu.architecture	x86_64
+cpu	cpu		Nimbus X8 Processor	cpu.virtualization	Yes
+cpu	cpu		Nimbus X8 Processor	cpu.cache.l1d	8 × 32 KiB
+cpu	cpu		Nimbus X8 Processor	cpu.cache.l1i	8 × 32 KiB
+cpu	cpu		Nimbus X8 Processor	cpu.cache.l2	8 × 1 MiB
+cpu	cpu		Nimbus X8 Processor	cpu.cache.l3	32 MiB
+cpu:0	cpu-thread	cpu	Thread 0	cpu.usage	12~10
+cpu:0	cpu-thread	cpu	Thread 0	cpu.frequency	3600000000~700000000
+cpu:1	cpu-thread	cpu	Thread 1	cpu.usage	19~10
+cpu:1	cpu-thread	cpu	Thread 1	cpu.frequency	3600000000~700000000
+cpu:2	cpu-thread	cpu	Thread 2	cpu.usage	26~10
+cpu:2	cpu-thread	cpu	Thread 2	cpu.frequency	3600000000~700000000
+cpu:3	cpu-thread	cpu	Thread 3	cpu.usage	33~10
+cpu:3	cpu-thread	cpu	Thread 3	cpu.frequency	3600000000~700000000
+cpu:4	cpu-thread	cpu	Thread 4	cpu.usage	17~10
+cpu:4	cpu-thread	cpu	Thread 4	cpu.frequency	3600000000~700000000
+cpu:5	cpu-thread	cpu	Thread 5	cpu.usage	24~10
+cpu:5	cpu-thread	cpu	Thread 5	cpu.frequency	3600000000~700000000
+cpu:6	cpu-thread	cpu	Thread 6	cpu.usage	31~10
+cpu:6	cpu-thread	cpu	Thread 6	cpu.frequency	3600000000~700000000
+cpu:7	cpu-thread	cpu	Thread 7	cpu.usage	15~10
+cpu:7	cpu-thread	cpu	Thread 7	cpu.frequency	3600000000~700000000
+cpu:8	cpu-thread	cpu	Thread 8	cpu.usage	22~10
+cpu:8	cpu-thread	cpu	Thread 8	cpu.frequency	3600000000~700000000
+cpu:9	cpu-thread	cpu	Thread 9	cpu.usage	29~10
+cpu:9	cpu-thread	cpu	Thread 9	cpu.frequency	3600000000~700000000
+cpu:10	cpu-thread	cpu	Thread 10	cpu.usage	13~10
+cpu:10	cpu-thread	cpu	Thread 10	cpu.frequency	3600000000~700000000
+cpu:11	cpu-thread	cpu	Thread 11	cpu.usage	20~10
+cpu:11	cpu-thread	cpu	Thread 11	cpu.frequency	3600000000~700000000
+cpu:12	cpu-thread	cpu	Thread 12	cpu.usage	27~10
+cpu:12	cpu-thread	cpu	Thread 12	cpu.frequency	3600000000~700000000
+cpu:13	cpu-thread	cpu	Thread 13	cpu.usage	34~10
+cpu:13	cpu-thread	cpu	Thread 13	cpu.frequency	3600000000~700000000
+cpu:14	cpu-thread	cpu	Thread 14	cpu.usage	18~10
+cpu:14	cpu-thread	cpu	Thread 14	cpu.frequency	3600000000~700000000
+cpu:15	cpu-thread	cpu	Thread 15	cpu.usage	25~10
+cpu:15	cpu-thread	cpu	Thread 15	cpu.frequency	3600000000~700000000
+memory	memory		Memory	memory.usage	42~3
+memory	memory		Memory	memory.used	14430000000~900000000
+memory	memory		Memory	memory.total	34359738368
+memory	memory		Memory	memory.available	19929738368~900000000
+memory	memory		Memory	memory.apps	12300000000~700000000
+memory	memory		Memory	memory.kernel	1610000000
+memory	memory		Memory	memory.shared	520000000
+memory	memory		Memory	memory.cached	9100000000~200000000
+memory	memory		Memory	memory.unused	10800000000~400000000
+memory	memory		Memory	memory.dirty	2400000~1800000
+memory	memory		Memory	memory.writeback	0
+memory	memory		Memory	system.pressure.memory	0
+swap	swap		Swap	swap.usage	4~0.4
+swap	swap		Swap	swap.used	343597000
+swap	swap		Swap	swap.total	8589934592
+swap	swap		Swap	swap.in.rate	0
+swap	swap		Swap	swap.out.rate	0
+gpu:card0	gpu		Nimbus Graphics 700	gpu.usage	18~12
+gpu:card0	gpu		Nimbus Graphics 700	gpu.usage.video	3~3
+gpu:card0	gpu		Nimbus Graphics 700	gpu.vram.used	2400000000~250000000
+gpu:card0	gpu		Nimbus Graphics 700	gpu.vram.total	8589934592
+gpu:card0	gpu		Nimbus Graphics 700	gpu.shared.used	610000000~80000000
+gpu:card0	gpu		Nimbus Graphics 700	gpu.shared.total	17179869184
+gpu:card0	gpu		Nimbus Graphics 700	gpu.frequency	1400000000~500000000
+gpu:card0	gpu		Nimbus Graphics 700	gpu.temperature	49~5
+gpu:card0	gpu		Nimbus Graphics 700	gpu.power	38~16
+gpu:card0	gpu		Nimbus Graphics 700	gpu.voltage	0.92
+gpu:card0	gpu		Nimbus Graphics 700	device.driver	nimbus
+gpu:card0	gpu		Nimbus Graphics 700	device.module	nimbus
+gpu:card0	gpu		Nimbus Graphics 700	link.speed	31507692307
+gpu:card0	gpu		Nimbus Graphics 700	link.speed.kind	PCIe 4.0 ×16
+gpu:card0	gpu		Nimbus Graphics 700	link.speed.max	31507692307
+gpu:card0	gpu		Nimbus Graphics 700	link.speed.max.kind	PCIe 4.0 ×16
+disk:nvme0n1	disk		Orbit NVMe 1TB	disk.read.rate	9000000~8800000
+disk:nvme0n1	disk		Orbit NVMe 1TB	disk.write.rate	4200000~4100000
+disk:nvme0n1	disk		Orbit NVMe 1TB	disk.busy	5~4.5
+disk:nvme0n1	disk		Orbit NVMe 1TB	disk.read.total	42000000000
+disk:nvme0n1	disk		Orbit NVMe 1TB	disk.write.total	18500000000
+disk:nvme0n1	disk		Orbit NVMe 1TB	disk.size	1000204886016
+disk:nvme0n1	disk		Orbit NVMe 1TB	disk.block.logical	512
+disk:nvme0n1	disk		Orbit NVMe 1TB	disk.block.physical	4096
+disk:nvme0n1	disk		Orbit NVMe 1TB	disk.kind	SSD
+disk:nvme0n1	disk		Orbit NVMe 1TB	disk.temperature	39~2
+disk:nvme0n1	disk		Orbit NVMe 1TB	disk.removable	No
+disk:nvme0n1	disk		Orbit NVMe 1TB	device.type	nvme
+disk:nvme0n1	disk		Orbit NVMe 1TB	disk.bus	NVMe
+disk:nvme0n1	disk		Orbit NVMe 1TB	disk.node	/dev/nvme0n1
+disk:nvme0n1	disk		Orbit NVMe 1TB	disk.partition_table	gpt
+disk:nvme0n1	disk		Orbit NVMe 1TB	disk.model	Orbit NVMe 1TB
+disk:nvme0n1	disk		Orbit NVMe 1TB	disk.firmware	2.1.0
+disk:nvme0n1	disk		Orbit NVMe 1TB	link.speed	7876923076
+disk:nvme0n1	disk		Orbit NVMe 1TB	link.speed.kind	PCIe 4.0 ×4
+disk:nvme0n1	disk		Orbit NVMe 1TB	link.speed.max	7876923076
+disk:nvme0n1	disk		Orbit NVMe 1TB	link.speed.max.kind	PCIe 4.0 ×4
+disk-sensor:nvme0n1:temp2	disk-sensor	disk:nvme0n1	Controller	sensor.temperature	44~2
+volume:259:2	volume	disk:nvme0n1	/	volume.usage	29.3
+volume:259:2	volume	disk:nvme0n1	/	volume.used	31500000000
+volume:259:2	volume	disk:nvme0n1	/	volume.free	75874182400
+volume:259:2	volume	disk:nvme0n1	/	volume.total	107374182400
+volume:259:2	volume	disk:nvme0n1	/	volume.format	ext4
+volume:259:2	volume	disk:nvme0n1	/	volume.device	/dev/nvme0n1p2
+volume:259:3	volume	disk:nvme0n1	/home	volume.usage	36.3
+volume:259:3	volume	disk:nvme0n1	/home	volume.used	312000000000
+volume:259:3	volume	disk:nvme0n1	/home	volume.free	546993459200
+volume:259:3	volume	disk:nvme0n1	/home	volume.total	858993459200
+volume:259:3	volume	disk:nvme0n1	/home	volume.format	ext4
+volume:259:3	volume	disk:nvme0n1	/home	volume.device	/dev/nvme0n1p3
+volume:259:1	volume	disk:nvme0n1	/boot/efi	volume.usage	8.9
+volume:259:1	volume	disk:nvme0n1	/boot/efi	volume.used	48000000
+volume:259:1	volume	disk:nvme0n1	/boot/efi	volume.free	488870912
+volume:259:1	volume	disk:nvme0n1	/boot/efi	volume.total	536870912
+volume:259:1	volume	disk:nvme0n1	/boot/efi	volume.format	vfat
+volume:259:1	volume	disk:nvme0n1	/boot/efi	volume.device	/dev/nvme0n1p1
+disk:sda	disk		Orbit SATA 2TB	disk.read.rate	0
+disk:sda	disk		Orbit SATA 2TB	disk.write.rate	0
+disk:sda	disk		Orbit SATA 2TB	disk.busy	0
+disk:sda	disk		Orbit SATA 2TB	disk.size	2000398934016
+disk:sda	disk		Orbit SATA 2TB	disk.kind	HDD
+disk:sda	disk		Orbit SATA 2TB	device.type	sata
+health:nvme0n1	drive-health		Orbit NVMe 1TB	disk.health	Good
+health:nvme0n1	drive-health		Orbit NVMe 1TB	disk.health_level	0
+health:nvme0n1	drive-health		Orbit NVMe 1TB	disk.temperature	39~2
+health:nvme0n1	drive-health		Orbit NVMe 1TB	disk.power_on	5184000
+health:nvme0n1	drive-health		Orbit NVMe 1TB	disk.power_cycles	412
+health:nvme0n1	drive-health		Orbit NVMe 1TB	disk.life_left	97
+health:nvme0n1	drive-health		Orbit NVMe 1TB	disk.spare	100
+health:nvme0n1	drive-health		Orbit NVMe 1TB	disk.media_errors	0
+health:nvme0n1	drive-health		Orbit NVMe 1TB	disk.unsafe_shutdowns	3
+health:nvme0n1	drive-health		Orbit NVMe 1TB	disk.life.written	14200000000000
+health:nvme0n1	drive-health		Orbit NVMe 1TB	disk.life.read	21800000000000
+health:nvme0n1	drive-health		Orbit NVMe 1TB	disk.selftest	Passed
+health:nvme0n1	drive-health		Orbit NVMe 1TB	disk.firmware	2.1.0
+net:wlan0	net		wlan0	net.receive.rate	900000~850000
+net:wlan0	net		wlan0	net.send.rate	120000~110000
+net:wlan0	net		wlan0	net.state	Connected
+net:wlan0	net		wlan0	device.type	wifi
+net:wlan0	net		wlan0	net.link_speed	866000000
+net:wlan0	net		wlan0	net.link_speed.receive	866000000
+net:wlan0	net		wlan0	net.receive.total	734000000
+net:wlan0	net		wlan0	net.send.total	91000000
+npu:accel0	npu		Nimbus Neural Engine	npu.state	Asleep
+npu:accel0	npu		Nimbus Neural Engine	npu.usage	0
+bluetooth-adapter:hci0	bluetooth-adapter		Bluetooth adapter	bluetooth.power	On
+media:1	audio-output		Speakers	media.state	Not in use
+usb:1-1	usb		Keyboard	device.type	keyboard

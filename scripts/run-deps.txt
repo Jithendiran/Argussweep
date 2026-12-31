@@ -1,0 +1,10 @@
+# Debian packages the built app needs that the compiler cannot see (QML modules, icon plugin). One per line.
+qml6-module-org-kde-desktop
+qml6-module-org-kde-kirigami
+qml6-module-qtquick-controls
+qml6-module-qtquick-layouts
+qml6-module-qtquick-shapes
+qml6-module-qtquick-templates
+qml6-module-qtquick-window
+qt6-svg-plugins
+udisks2

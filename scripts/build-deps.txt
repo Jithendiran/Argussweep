@@ -1,0 +1,17 @@
+# Debian packages needed to build and test. One per line.
+cmake
+ninja-build
+pkgconf
+libsystemd-dev
+libpipewire-0.3-dev
+qt6-base-dev
+qt6-declarative-dev
+libkf6config-dev
+libkf6coreaddons-dev
+libkf6i18n-dev
+libkf6iconthemes-dev
+libkf6service-dev
+libkf6notifications-dev
+libwayland-dev
+libwayland-bin
+plasma-wayland-protocols

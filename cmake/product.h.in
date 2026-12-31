@@ -1,0 +1,16 @@
+// Generated from cmake/Product.cmake: change the names there.
+#pragma once
+namespace argussweep::product {
+inline constexpr char kDisplayName[] = "@PRODUCT_DISPLAY_NAME@";
+inline constexpr char kSummary[] = "@PRODUCT_SUMMARY@";
+inline constexpr char kVersion[] = "@PRODUCT_VERSION@";
+inline constexpr char kConfigName[] = "@PRODUCT_CONFIG_NAME@";  // empty: the settings file of the normal program
+inline constexpr char kAppId[] = "@PRODUCT_APP_ID@";
+inline constexpr char kServiceName[] = "@PRODUCT_SERVICE_NAME@";
+inline constexpr char kServicePath[] = "@PRODUCT_SERVICE_PATH@";
+inline constexpr char kHelperName[] = "@PRODUCT_HELPER_NAME@";
+inline constexpr char kHelperPath[] = "@PRODUCT_HELPER_PATH@";
+inline constexpr char kActionRead[] = "@PRODUCT_HELPER_NAME@.read";
+inline constexpr char kActionControl[] = "@PRODUCT_HELPER_NAME@.control";
+inline constexpr char kActionHardware[] = "@PRODUCT_HELPER_NAME@.hardware";
+}

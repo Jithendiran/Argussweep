@@ -1,0 +1,12 @@
+# Built files
+/build*/
+/dist/
+*.deb
+__pycache__/
+*.pyc
+# Editors
+.vscode/
+.idea/
+.cache/
+compile_commands.json
+CMakeLists.txt.user*

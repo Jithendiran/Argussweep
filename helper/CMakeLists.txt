@@ -1,0 +1,5 @@
+add_library(argussweep_helper STATIC helper_service.cpp polkit_authorizer.cpp)
+target_link_libraries(argussweep_helper PUBLIC argussweep_bus)
+add_executable(argussweep-helper main.cpp)
+target_link_libraries(argussweep-helper PRIVATE argussweep_helper)
+install(TARGETS argussweep-helper DESTINATION ${CMAKE_INSTALL_LIBEXECDIR})

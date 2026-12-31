@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Argussweep</vendor>
+  <action id="@PRODUCT_HELPER_NAME@.read">
+    <description>Show protected details of processes</description>
+    <message>Authentication is required to show details of other users' processes</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+  <!-- Readings of the computer itself, not of anyone's programs: processor power.
+       No password, but only for the person at the computer. The helper limits how often it is read. -->
+  <action id="@PRODUCT_HELPER_NAME@.hardware">
+    <description>Read the processor's power</description>
+    <message>Authentication is required to read the hardware</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+  <action id="@PRODUCT_HELPER_NAME@.control">
+    <description>Change or end processes of other users</description>
+    <message>Authentication is required to change or end a process that is not yours</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <!-- Who may end a process may also look at it. Not the other way round. -->
+    <annotate key="org.freedesktop.policykit.imply">@PRODUCT_HELPER_NAME@.read</annotate>
+  </action>
+</policyconfig>

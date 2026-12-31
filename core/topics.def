@@ -1,0 +1,21 @@
+// Every topic, once. Columns: C++ name, public name.
+// A topic is what a client subscribes to: a group of readings that is read together, and only while someone looks at it.
+// The public name is part of the D-Bus API: never rename one. Add new ones at the end.
+ARGUSSWEEP_TOPIC(Cpu, "cpu")
+ARGUSSWEEP_TOPIC(Memory, "memory")
+ARGUSSWEEP_TOPIC(Gpu, "gpu")
+ARGUSSWEEP_TOPIC(Npu, "npu")
+ARGUSSWEEP_TOPIC(Storage, "storage")
+ARGUSSWEEP_TOPIC(Network, "network")
+ARGUSSWEEP_TOPIC(Sensors, "sensors")
+ARGUSSWEEP_TOPIC(Power, "power")
+ARGUSSWEEP_TOPIC(Usb, "usb")
+ARGUSSWEEP_TOPIC(Media, "media")
+ARGUSSWEEP_TOPIC(Processes, "processes")
+ARGUSSWEEP_TOPIC(Services, "services")
+ARGUSSWEEP_TOPIC(Kernel, "kernel")
+ARGUSSWEEP_TOPIC(Connected, "connected")
+ARGUSSWEEP_TOPIC(Bluetooth, "bluetooth")
+ARGUSSWEEP_TOPIC(Health, "health")
+ARGUSSWEEP_TOPIC(System, "system")
+ARGUSSWEEP_TOPIC(MemoryReads, "memory-reads")

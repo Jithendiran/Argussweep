@@ -1,0 +1,4 @@
+# For Qt programs: turns the D-Bus interfaces into plain Qt types. Nothing here blocks the window.
+add_library(argussweep_client STATIC types.cpp monitor_source.h dbus_source.cpp admin_access.cpp format.cpp)
+target_link_libraries(argussweep_client PUBLIC argussweep_options Qt6::Core Qt6::DBus KF6::CoreAddons KF6::I18n)
+target_compile_definitions(argussweep_client PUBLIC QT_NO_CAST_FROM_ASCII QT_NO_CAST_TO_ASCII QT_NO_KEYWORDS TRANSLATION_DOMAIN="argussweep")

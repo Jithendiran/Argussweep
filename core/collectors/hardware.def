@@ -1,0 +1,14 @@
+// Every hardware reader, once. A new part of the computer: write core/collectors/NAME.cpp with a function
+// makeNAMECollector(), add the file to core/CMakeLists.txt and one line here. Nothing else has to know about it.
+ARGUSSWEEP_HARDWARE(Cpu)
+ARGUSSWEEP_HARDWARE(Memory)
+ARGUSSWEEP_HARDWARE(Gpu)
+ARGUSSWEEP_HARDWARE(Npu)
+ARGUSSWEEP_HARDWARE(Storage)
+ARGUSSWEEP_HARDWARE(Network)
+ARGUSSWEEP_HARDWARE(Sensors)
+ARGUSSWEEP_HARDWARE(Power)
+ARGUSSWEEP_HARDWARE(Usb)
+ARGUSSWEEP_HARDWARE(Kernel)
+ARGUSSWEEP_HARDWARE(Connected)
+ARGUSSWEEP_HARDWARE(System)

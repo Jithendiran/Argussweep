@@ -1,0 +1,16 @@
+[Global]
+IconName=argussweep
+Name=@PRODUCT_DISPLAY_NAME@
+Comment=@PRODUCT_SUMMARY@
+DesktopEntry=@PRODUCT_APP_ID@
+
+[Event/result]
+Name=Result of an action
+Comment=For example: a program was paused, or a service was started
+Action=Popup
+Urgency=Low
+
+[Event/notClosed]
+Name=A program did not close
+Comment=A program was asked to quit and is still running
+Action=Popup

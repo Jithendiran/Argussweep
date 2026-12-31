@@ -1,0 +1,5 @@
+[D-BUS Service]
+Name=@PRODUCT_HELPER_NAME@
+Exec=/bin/false
+User=root
+SystemdService=argussweep-helper.service

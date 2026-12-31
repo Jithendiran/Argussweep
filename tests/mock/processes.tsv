@@ -1,0 +1,15 @@
+# Invented programs for app_screenshots. Each line is one app; its amounts are shared among its processes.
+# app, name, icon, processes, user (you or root), processor %, memory MiB, read KiB/s, written KiB/s, graphics %, download KiB/s, upload KiB/s, open files
+mock.browser	Web Browser	internet-web-browser	14	you	9.4	2150	420	180	7.5	610	42	286
+mock.editor	Code Editor	accessories-text-editor	9	you	6.8	1480	96	240	2.1	12	8	174
+mock.meeting	Video Call	camera-web	4	you	4.3	690	0	12	5.2	240	61	48
+mock.photos	Photo Editor	applications-graphics	2	you	2.6	1240	1850	3100	1.4	0	0	63
+mock.games	Puzzle Game	applications-games	1	you	1.7	520	0	0	3.8	0	0	37
+mock.mail	Mail	internet-mail	3	you	0.6	430	24	16	0.1	36	4	92
+mock.music	Music Player	applications-multimedia	2	you	0.5	260	310	0	0	18	1	41
+mock.files	Files	system-file-manager	1	you	0.2	168	8	4	0	0	0	29
+mock.terminal	Terminal	utilities-terminal	3	you	0.2	96	0	2	0	0	0	14
+io.github.jithendiran.Argussweep	Argussweep		2	you	0.9	142	0	0	0.3	0	0	11
+unit:mock.service	background		31	root	1.1	612	40	70	0	3	2	58
+	other		4	you	0.1	44	0	0	0	0	0	6
+kernel	kworker		96	root	0.9	1100	0	0	0	0	0	0

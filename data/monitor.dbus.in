@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=@PRODUCT_SERVICE_NAME@
+Exec=@LIBEXEC@/argussweepd
+SystemdService=argussweepd.service
