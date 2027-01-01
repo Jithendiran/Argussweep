@@ -6,8 +6,12 @@
 #include <QDBusConnectionInterface>
 #include <QProcess>
 #include <QElapsedTimer>
+#include <QProcessEnvironment>
+#include <QRegularExpression>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTest>
+#include <unistd.h>
 
 using namespace argussweep::client;
 using namespace Qt::StringLiterals;
@@ -44,11 +48,167 @@ private:
         [&] { QTRY_VERIFY(answer.has_value()); }();
         return answer.value_or(std::unexpected(SourceError::Failed));
     }
+    // One run of argussweepctl, to its end.
+    struct Run {
+        int code = -1;
+        QString out, err;
+    };
+    static Run ctl(const QStringList &arguments, const QProcessEnvironment &environment = QProcessEnvironment::systemEnvironment(),
+                   const QString &outputFile = {})
+    {
+        QProcess process;
+        process.setProcessEnvironment(environment);
+        if (!outputFile.isEmpty())
+            process.setStandardOutputFile(outputFile);
+        process.start(QString::fromUtf8(CTL_PROGRAM), arguments);
+        if (!process.waitForFinished(30'000))
+            return {};
+        return {process.exitCode(), outputFile.isEmpty() ? QString::fromUtf8(process.readAllStandardOutput()) : QString(),
+                QString::fromUtf8(process.readAllStandardError())};
+    }
 
 private Q_SLOTS:
-    void initTestCase() { start(m_service, SERVICE_PROGRAM, argussweep::product::kServiceName); }
+    void initTestCase()
+    {
+        // The programs this test starts, whose messages it compares: without a UTF-8 locale, as in a bare container, Qt
+        // writes a warning of its own first.
+        qputenv("LC_ALL", "C.UTF-8");
+        start(m_service, SERVICE_PROGRAM, argussweep::product::kServiceName);
+    }
     void cleanupTestCase() { stop(m_service); }
 
+    // It asks for a device topic beside the processes: the two answers of one reading must not count as two readings.
+    void topWaitsForTheSecondReading()
+    {
+        stop(m_service);
+        start(m_service, SERVICE_PROGRAM, argussweep::product::kServiceName);  // one that has read nothing yet
+        QProcess ctl;
+        ctl.start(QString::fromUtf8(CTL_PROGRAM), {u"top"_s});
+        QVERIFY(ctl.waitForFinished(20'000));
+        QCOMPARE(ctl.exitCode(), 0);
+        const QStringList lines = QString::fromUtf8(ctl.readAllStandardOutput()).split(u'\n', Qt::SkipEmptyParts);
+        QVERIFY(lines.size() > 2);
+        // A dash stands where a process has no second reading: not in every row.
+        QVERIFY(std::ranges::any_of(lines.mid(2), [](const QString &row) { return row.mid(7, 7).trimmed() != u"-"; }));
+    }
+    // Linux hides the graphics use of other users' processes with their connections: it is not 0.
+    void topSaysNothingOfHiddenGraphics()
+    {
+        QHash<QString, uint> flags;
+        for (const QString &line : ctl({u"top"_s, u"--raw"_s}).out.split(u'\n', Qt::SkipEmptyParts).mid(1))
+            flags.insert(line.section(u'\t', 0, 0), line.section(u'\t', 11, 11).toUInt());
+        int hidden = 0;
+        for (const QString &row : ctl({u"top"_s}).out.split(u'\n', Qt::SkipEmptyParts).mid(2)) {
+            const QStringList cells = row.split(u' ', Qt::SkipEmptyParts);
+            if ((flags.value(cells.value(0)) & DevicesDenied) == 0)
+                continue;
+            ++hidden;
+            QVERIFY2(cells.value(2) == u"admin", qPrintable(row));
+        }
+        if (hidden == 0)
+            QSKIP("no process of another user among the busiest here");
+    }
+    // With long figures, as kibibits are, a column must grow: two values written together cannot be read.
+    void topKeepsItsColumnsApart()
+    {
+        QTemporaryDir config;
+        const QString name = QString::fromLatin1(argussweep::product::kConfigName);
+        QFile file(config.filePath(name.isEmpty() ? u"argussweeprc"_s : name));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("[General]\nMemorySize=1\nMemoryUnit=2\n");
+        file.close();
+        auto environment = QProcessEnvironment::systemEnvironment();
+        environment.insert(u"XDG_CONFIG_HOME"_s, config.path());
+        const Run run = ctl({u"top"_s}, environment);
+        QCOMPARE(run.code, 0);
+        const QStringList lines = run.out.split(u'\n', Qt::SkipEmptyParts);
+        QVERIFY(lines.size() > 2 && run.out.contains(u"kbit"_s));
+        const qsizetype name_at = lines.at(1).indexOf(u"NAME (APP)"_s);
+        const QRegularExpression together(u"(bit|/s|%|admin)[-0-9a]"_s);
+        for (const QString &row : lines.mid(2)) {
+            QVERIFY2(!row.left(name_at).contains(together), qPrintable(row));
+            QVERIFY2(row.mid(name_at - 2, 2) == u"  " && row.at(name_at) != u' ', qPrintable(lines.at(1) + u'\n' + row));
+        }
+    }
+    // Each line of the details and of the devices: a name that stands alone, then a value.
+    void everyReadingHasANameAndAValue()
+    {
+        QStringList known;
+        for (const QString &line : ctl({u"metrics"_s}).out.split(u'\n', Qt::SkipEmptyParts))
+            known.append(line.section(u' ', 0, 0));
+        QVERIFY(known.size() > 100);
+        const Run details = ctl({u"process"_s, QString::number(QCoreApplication::applicationPid())});
+        const Run devices = ctl({u"devices"_s, u"cpu"_s, u"memory"_s, u"storage"_s, u"services"_s, u"system"_s, u"kernel"_s});
+        for (const Run &run : {details, devices}) {
+            QCOMPARE(run.code, 0);
+            for (const QString &line : run.out.split(u'\n', Qt::SkipEmptyParts)) {
+                if (!line.startsWith(u"    "))
+                    continue;  // the line that names a device
+                const QString words = line.mid(4);
+                QVERIFY2(known.contains(words.section(u' ', 0, 0)), qPrintable(line));
+                QVERIFY2(!words.section(u' ', 1).trimmed().isEmpty(), qPrintable(line));
+            }
+        }
+    }
+    // Nothing at all looks like a fault of the command.
+    void aTopicWithoutHardwareSaysSo()
+    {
+        for (const char *topic : {"power", "usb", "media", "npu", "bluetooth", "connected"}) {
+            const Run run = ctl({u"devices"_s, QString::fromLatin1(topic)});
+            QCOMPARE(run.code, 0);
+            QVERIFY2(!run.out.isEmpty() || run.err.contains(u"no such device"_s), topic);
+        }
+    }
+    void aListThatCannotBeGivenSaysWhy()
+    {
+        const Run wrong = ctl({u"process"_s, QString::number(QCoreApplication::applicationPid()), u"nonsense"_s});
+        QCOMPARE(wrong.code, 1);
+        QVERIFY2(wrong.err.contains(u"There is no list \"nonsense\""_s) && wrong.err.contains(u"threads"_s), qPrintable(wrong.err));
+
+        DBusSource source(m_bus);
+        source.want({u"processes"_s}, 500);
+        QTRY_VERIFY(!source.processes().isEmpty());
+        const auto other = std::ranges::find_if(source.processes(), [](const Process &p) { return p.user != ::geteuid() && (p.flags & DevicesDenied) != 0; });
+        if (other == source.processes().cend())
+            QSKIP("no process of another user here");
+        const Run denied = ctl({u"process"_s, QString::number(other->key.pid), u"files"_s});
+        QCOMPARE(denied.code, 1);
+        QVERIFY2(denied.err.contains(u"administrator"_s), qPrintable(denied.err));
+    }
+    // Still done, as scripts may rely on it, but not in silence.
+    void whatIsNotUsedIsSaid()
+    {
+        const Run extra = ctl({u"top"_s, u"extra"_s});
+        QCOMPARE(extra.code, 0);
+        QVERIFY2(extra.err.contains(u"\"extra\""_s), qPrintable(extra.err));
+        const Run raw = ctl({u"metrics"_s, u"--raw"_s});
+        QCOMPARE(raw.code, 0);
+        QVERIFY2(raw.err.contains(u"--raw"_s), qPrintable(raw.err));
+        const Run unknown = ctl({u"nonsense"_s});
+        QCOMPARE(unknown.code, 1);
+        QVERIFY2(unknown.err.contains(u"There is no command \"nonsense\""_s), qPrintable(unknown.err));
+        QCOMPARE(ctl({u"process"_s, QString::number(QCoreApplication::applicationPid())}).err, QString());
+    }
+    // A full disk: a script must not take a cut answer for a whole one.
+    void outputThatCannotBeWrittenFails()
+    {
+        for (const QStringList &arguments : {QStringList{u"metrics"_s}, {u"devices"_s, u"cpu"_s}, {u"top"_s}, {u"diagnostics"_s}}) {
+            const Run run = ctl(arguments, QProcessEnvironment::systemEnvironment(), u"/dev/full"_s);
+            QVERIFY2(run.code == 1 && run.err.contains(u"Could not write"_s), qPrintable(arguments.join(u' ') + u": "_s + run.err));
+        }
+    }
+    void diagnosticsWithoutAServiceSpeaksPlainly()
+    {
+        auto nowhere = QProcessEnvironment::systemEnvironment();
+        nowhere.insert(u"DBUS_SESSION_BUS_ADDRESS"_s, u"unix:path=/nonexistent"_s);
+        stop(m_service);
+        const Run stopped = ctl({u"diagnostics"_s}), noBus = ctl({u"diagnostics"_s}, nowhere);
+        start(m_service, SERVICE_PROGRAM, argussweep::product::kServiceName);
+        for (const Run &run : {stopped, noBus}) {
+            QCOMPARE(run.code, 1);
+            QCOMPARE(run.err, u"No answer from the monitor service.\n"_s);
+        }
+    }
     void everyTopic()
     {
         DBusSource source(m_bus);

@@ -1,17 +1,24 @@
-// app_screenshots FOLDER: the pictures of the README. The real window, fed with invented hardware and programs from
-// tests/mock/, so that a picture shows nothing of the computer it is made on.
+// app_screenshots FOLDER: the pictures of the README. The real window and the real live view of argussweepctl, fed with
+// invented hardware and programs from tests/mock/, so that a picture shows nothing of the computer it is made on.
 #include "app_window.h"
+#include "cli/live.h"
 #include "core/metrics.h"
 #include "product.h"
 
 #include <QDBusMetaType>
 #include <QDBusVirtualObject>
 #include <QDir>
+#include <QFontDatabase>
+#include <QPainter>
+#include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTest>
 #include <cmath>
 #include <cstring>
 #include <pwd.h>
+#include <sys/syscall.h>
+#include <sys/utsname.h>
+#include <unistd.h>
 
 using namespace Qt::StringLiterals;
 using namespace argussweep;
@@ -29,6 +36,15 @@ extern "C" int getpwuid_r(uid_t id, passwd *entry, char *buffer, size_t size, pa
     entry->pw_dir = folder;
     *result = entry;
     return 0;
+}
+
+// Nor the name of the computer, which the live view shows in its first line.
+extern "C" int uname(utsname *names) noexcept
+{
+    const int result = static_cast<int>(::syscall(SYS_uname, names));
+    if (result == 0)
+        std::strcpy(names->nodename, "computer");
+    return result;
 }
 
 namespace argussweep::client {
@@ -76,7 +92,8 @@ double moving(double base, double swing, double seconds, int which)
 
 class MockSource final : public client::MonitorSource {
 public:
-    MockSource()
+    // `manual`: new readings come only from step(), so that a long history is there at once.
+    explicit MockSource(bool manual = false) : m_manual(manual)
     {
         const auto text = [](std::string_view from) { return QString::fromUtf8(from.data(), qsizetype(from.size())); };
         for (const MetricInfo &info : metricCatalogue())
@@ -90,8 +107,16 @@ public:
 
     void want(const QStringList &, int intervalMs) override
     {
+        if (m_manual)
+            return;
         m_timer.start(intervalMs);
         QTimer::singleShot(0, this, &MockSource::read);
+    }
+    // One new reading, as if `seconds` had passed since the last one.
+    void step(double seconds)
+    {
+        m_ahead += seconds;
+        read();
     }
     State state() const override { return State::Live; }
     const client::Catalogue &catalogue() const override { return m_catalogue; }
@@ -118,10 +143,12 @@ public:
         const QStringList parts = value.split(u'~');
         const double base = parts.first().toDouble();
         return {metric, client::ReadingStatus::Ok,
-                parts.size() < 2 ? base : moving(base, parts.at(1).toDouble(), double(m_clock.elapsed()) / 1000, int(qHash(metric, 7U) % 17))};
+                parts.size() < 2 ? base : moving(base, parts.at(1).toDouble(), seconds(), int(qHash(metric, 7U) % 17))};
     }
 
 private:
+    // Since the start, as far as the readings are concerned.
+    [[nodiscard]] double seconds() const { return double(m_clock.elapsed()) / 1000 + m_ahead; }
     // New readings, as the service sends them.
     void read()
     {
@@ -145,7 +172,7 @@ private:
     void readProcesses()
     {
         constexpr double kKiB = 1024, kMiB = 1024 * 1024;
-        const double seconds = double(m_clock.elapsed()) / 1000;
+        const double at = seconds();
         m_processes.clear();
         quint32 pid = 1200;
         int which = 0;
@@ -154,7 +181,7 @@ private:
             const bool kernel = app == u"kernel";
             const int count = row.at(3).toInt();
             const auto number = [&](int column) { return row.at(column).toDouble(); };
-            const auto now = [&](int column) { return moving(number(column), number(column) * 0.5, seconds, ++which); };
+            const auto now = [&](int column) { return moving(number(column), number(column) * 0.5, at, ++which); };
             const double cpu = now(5), read = now(7) * kKiB, write = now(8) * kKiB, gpu = now(9), receive = now(10) * kKiB, send = now(11) * kKiB;
             for (int i = 0; i < count; ++i) {
                 // The first process of an app does half of the work, the others share the rest.
@@ -178,7 +205,12 @@ private:
                 process.send = send * share;
                 if (i == 0 && number(9) > 0) {
                     process.flags |= client::UsesGpu;
-                    process.uses.append({u"gpu:card0"_s, gpu * share, number(6) * kMiB / 8, 1});
+                    process.gpuMemory = quint64(number(6) * kMiB / 8);
+                    process.gpuReserved = process.gpuMemory / 4 * 3;  // most of it on the card
+                    process.gpuShared = process.gpuMemory - process.gpuReserved;
+                    process.gpuSplit = true;
+                    process.uses.append({u"gpu:card0"_s, gpu * share, double(process.gpuMemory), 1});
+                    process.uses.append({u"gpu-memory:card0"_s, double(process.gpuReserved), double(process.gpuShared), 1});
                 }
                 if (i == 0 && number(10) > 0) {
                     process.flags |= client::UsesNetwork;
@@ -200,6 +232,8 @@ private:
     QList<client::Process> m_processes;
     QElapsedTimer m_clock;
     QTimer m_timer;
+    double m_ahead = 0;  // seconds added by step()
+    bool m_manual;
 };
 
 // Answers the one question the app asks the helper without a password: how much power the processor takes.
@@ -221,6 +255,95 @@ public:
 private:
     const MockSource &m_source;
 };
+
+// One of the 256 colours of a terminal, from the 16th on: a cube of colours, then greys.
+QColor terminalColour(int number)
+{
+    if (number >= 232)
+        return QColor::fromRgb(8 + (number - 232) * 10, 8 + (number - 232) * 10, 8 + (number - 232) * 10);
+    const int at = number - 16;
+    const auto part = [](int step) { return step == 0 ? 0 : 55 + step * 40; };
+    return QColor::fromRgb(part(at / 36), part(at / 6 % 6), part(at % 6));
+}
+
+// What the terminal would show for these lines, on a dark background. Reads the colour codes of cli/canvas.cpp.
+bool terminalPicture(const cli::Lines &lines, int width, const QString &file)
+{
+    QFont font = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    font.setPixelSize(15);
+    const QFontMetricsF metrics(font);
+    const int cell = static_cast<int>(std::ceil(metrics.horizontalAdvance(u'M'))), row = static_cast<int>(std::ceil(metrics.height()));
+    constexpr int kEdge = 12;
+    const QColor background(0x1b, 0x1e, 0x20), plain(0xd8, 0xd8, 0xd8);
+    QImage picture(width * cell + 2 * kEdge, static_cast<int>(lines.size()) * row + 2 * kEdge, QImage::Format_RGB32);
+    picture.fill(background);
+    QPainter painter(&picture);
+    const QRegularExpression part(u"\x1b\\[([0-9;]*)m|([^\x1b]+)"_s);
+    for (qsizetype y = 0; y < lines.size(); ++y) {
+        QColor text = plain, behind = background;
+        bool bold = false;
+        int x = 0;
+        for (const QRegularExpressionMatch &match : part.globalMatch(lines[y].ansi())) {
+            if (match.capturedLength(2) == 0) {
+                const QStringList codes = match.captured(1).split(u';');
+                for (qsizetype i = 0; i < codes.size(); ++i) {
+                    const int code = codes[i].toInt();
+                    if (code == 0)
+                        text = plain, behind = background, bold = false;
+                    else if (code == 1)
+                        bold = true;
+                    else if (code == 97)
+                        text = Qt::white;
+                    else if ((code == 38 || code == 48) && i + 2 < codes.size()) {
+                        (code == 38 ? text : behind) = terminalColour(codes[i + 2].toInt());
+                        i += 2;
+                    }
+                }
+                continue;
+            }
+            for (const char32_t c : match.captured(2).toStdU32String()) {
+                const QRectF place(kEdge + x++ * cell, kEdge + static_cast<int>(y) * row, cell, row);
+                painter.fillRect(place, behind);
+                // The blocks of the graphs and bars are drawn, as terminals do: a font leaves gaps between them.
+                if (c >= U'\u2581' && c <= U'\u2588') {
+                    const double high = row * (c - U'\u2580') / 8.0;
+                    painter.fillRect(QRectF(place.left(), place.bottom() - high, cell, high), text);
+                } else if (c == U'\u2591') {
+                    painter.fillRect(place.adjusted(0, 3, -1, -3), QColor(0x3a, 0x3f, 0x44));
+                } else if (c != U' ') {
+                    font.setBold(bold);
+                    painter.setFont(font);
+                    painter.setPen(text);
+                    painter.drawText(QPointF(place.left(), place.top() + metrics.ascent()), QString::fromUcs4(&c, 1));
+                }
+            }
+        }
+    }
+    painter.end();
+    return picture.save(file);
+}
+
+// The live view of argussweepctl: its overview, and the apps with one of them open.
+void terminalPictures(client::AdminAccess &admin, const QDir &folder)
+{
+    constexpr int kWidth = 124, kHeight = 38, kReadings = 200;
+    MockSource source(true);
+    cli::LiveView view(source, &admin);
+    view.start();
+    for (int i = 0; i < kReadings; ++i)
+        source.step(2);
+    QTest::qWait(500);  // the helper's answer
+    source.step(2);
+    if (!terminalPicture(view.frame(kWidth, kHeight), kWidth, folder.filePath(u"terminal.png"_s)))
+        ++test::problems;
+    view.press({cli::Key::Text, u'2'});
+    static_cast<void>(view.frame(kWidth, kHeight));
+    view.press({cli::Key::Enter});
+    for (int i = 0; i < kReadings; ++i)
+        source.step(2);
+    if (!terminalPicture(view.frame(kWidth, kHeight), kWidth, folder.filePath(u"terminal-apps.png"_s)))
+        ++test::problems;
+}
 
 // The desktop entries of the invented apps: their names and icons.
 void writeApps(const QString &folder)
@@ -285,6 +408,7 @@ int main(int argc, char **argv)
     picture(u"processor"_s, u"cpu"_s, {1250, 800});
     picture(u"graphics"_s, u"gpu"_s, {1250, 800});
     picture(u"storage-full"_s, u"storage"_s, {1250, 1800});
+    terminalPictures(admin, folder);
     qInfo("%d problems", test::problems);
     return test::problems == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

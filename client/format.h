@@ -29,6 +29,9 @@ struct UnitChoices {
 [[nodiscard]] QString formatReading(const Reading &reading, const MetricInfo &info, const UnitChoices &choices = {});
 // The unit above that a reading of this kind is shown in, by what it measures.
 [[nodiscard]] QString shownUnit(const MetricInfo &info);
+// One cell of the list "limits" of a process, which the service writes as "8 MiB", "60151", "30 s" or words: the size
+// in the user's memory unit and the number as the language groups it.
+[[nodiscard]] QString formatLimit(const QString &cell, const UnitChoices &choices = {});
 // A time in its two largest parts, such as "3 d 4 h".
 [[nodiscard]] QString formatDuration(double seconds);
 // "MiB", "MB/s" or "Mbit/s". Without a size: the smallest one, "B" or "bit".

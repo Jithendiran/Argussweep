@@ -22,7 +22,7 @@ AppDialog {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignRight
             textFormat: TextEdit.PlainText
-            wrapMode: TextEdit.WrapAnywhere
+            wrapMode: TextEdit.Wrap   // inside a word only when the word alone is too long
             text: fact.value
         }
     }
@@ -49,13 +49,8 @@ AppDialog {
             Fact { name: i18n("Version"); value: root.about.version }
             Fact { name: i18n("License"); value: i18n("GNU GPL v3 or later") }
             Fact { name: i18n("Author"); value: root.about.authors[0].name }
-            Fact { name: i18n("Contact"); value: root.about.bugAddress }
+            Fact { name: i18n("Contact"); value: root.about.authors[0].emailAddress }
         }
-        Flow {
-            Layout.fillWidth: true
-            spacing: Kirigami.Units.largeSpacing
-            Controls.Button { text: i18n("Project website"); onClicked: Qt.openUrlExternally(root.about.homepage) }
-            Controls.Button { text: i18n("Report a problem"); onClicked: Qt.openUrlExternally(root.about.bugAddress) }
-        }
+        Controls.Button { text: i18n("Report a problem"); onClicked: Qt.openUrlExternally(root.about.bugAddress) }
     }
 }

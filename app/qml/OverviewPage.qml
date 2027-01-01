@@ -52,7 +52,11 @@ Page {
         Summary {
             visible: root.graphics
             text: i18n("Graphics"); tone: "gpu"; page: "gpu"; device: gpu.deviceId; metric: "gpu.usage"; unit: "percent"
-            note: [root.facts(gpu.deviceId, ["gpu.temperature"]), Hardware.withValue(root.facts(gpu.deviceId, ["gpu.vram.used"]), size => i18n("%1 in use", size))].filter(part => part !== "").join(" · ")
+            // Both parts of the graphics memory by name: one number would leave out most of it on built-in graphics.
+            note: [root.facts(gpu.deviceId, ["gpu.temperature"]),
+                   [Hardware.withValue(root.facts(gpu.deviceId, ["gpu.vram.used"]), size => i18n("Reserved %1", size)),
+                    Hardware.withValue(root.facts(gpu.deviceId, ["gpu.shared.used"]), size => i18n("Shared %1", size))].filter(part => part !== "").join(" · ")
+                  ].filter(part => part !== "").join("\n")
             lines: [{metric: "gpu.usage", tone: "gpu"}]
         }
         Tile {

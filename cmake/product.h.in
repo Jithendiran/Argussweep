@@ -3,7 +3,7 @@
 namespace argussweep::product {
 inline constexpr char kDisplayName[] = "@PRODUCT_DISPLAY_NAME@";
 inline constexpr char kSummary[] = "@PRODUCT_SUMMARY@";
-inline constexpr char kVersion[] = "@PRODUCT_VERSION@";
+inline constexpr char kVersion[] = "@PRODUCT_VERSION_TEXT@";
 inline constexpr char kConfigName[] = "@PRODUCT_CONFIG_NAME@";  // empty: the settings file of the normal program
 inline constexpr char kAppId[] = "@PRODUCT_APP_ID@";
 inline constexpr char kServiceName[] = "@PRODUCT_SERVICE_NAME@";

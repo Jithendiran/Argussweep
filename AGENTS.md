@@ -12,6 +12,10 @@ blocks the task, stop and ask.
 5. `scripts/test.sh`. It also checks context, notes and descriptions. Fix what it reports.
 6. Report: what changed, what you ran and what it printed, what you did not test.
 
+## Branches and versions
+Work on `dev` or a branch from it, never on `main`: it holds released code only. Names, numbers and releases:
+`docs/RELEASING.md`.
+
 ## Never
 1. Use sudo or install anything on the computer. Give the owner the command.
 2. Push. Commit built files, downloads, AI models, keys or personal data.

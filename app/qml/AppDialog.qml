@@ -10,6 +10,14 @@ Kirigami.PromptDialog {
     contentBottomPadding: Kirigami.Units.largeSpacing
     preferredWidth: Kirigami.Units.gridUnit * 24
     maximumWidth: Kirigami.Units.gridUnit * 26
+    // Kirigami slides a popup in from two units lower. Not in a window too low for that: Qt then reports a binding loop.
+    y: {
+        if (!parent)
+            return 0;
+        const free = parent.height - height;
+        const slide = free < Kirigami.Units.gridUnit * 4 ? 0 : Kirigami.Units.gridUnit * 2 * (1 - opacity);
+        return Math.round(free / 2 + slide);
+    }
 
     // Kirigami gives the buttons less room than this text has; the two would not stand in line.
     property var footerRoom: Binding {

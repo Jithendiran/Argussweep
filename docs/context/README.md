@@ -64,12 +64,13 @@ repairs one looks at all of these places. The best model is one that exists alre
 |---|---|
 | `backend/monitor-service.md` | argussweepd, the service: its D-Bus methods, timer, clients, when it ends; it still runs after closing |
 | `backend/helper.md` | argussweep-helper, the part that is root: its calls, permissions (polkit), when it ends |
-| `backend/admin-access.md` | "Unlock" and lock in the window: password window, how long it stays unlocked; it fails or ends too early |
+| `backend/admin-access.md` | "Unlock" and lock in the window and the live view: password window, how long it stays unlocked; it fails or ends too early |
 | `backend/client-source.md` | how the window calls the service, waits, tries again; "The monitor service does not answer" |
 | `backend/messages.md` | what is inside a D-Bus message: fields of a process, flags, errors; event loop, log |
 | `backend/readings-and-topics.md` | the list of all readings and topics: a new reading or topic, its label and explanation |
 | `backend/units.md` | how every number is written, on all pages: digits after the point, units such as °C, MB or kB/s |
 | `backend/command-line.md` | argussweepctl, the command line: `devices`, `top`, `process`, `metrics`, `diagnostics`, and what they print |
+| `backend/live-view.md` | `argussweepctl top` in a terminal: the pages of the window drawn in text, its keys and actions |
 | `backend/installation.md` | name of the whole program, version, build, package, needed packages, limits systemd sets; it works from the build folder but not installed |
 | `backend/tests-and-checks.md` | which test proves what; a test or check that fails |
 | `backend/base.md` | reading files, numbers and rates safely; damaged files and strange names |

@@ -9,6 +9,8 @@ work=$BUILD_DIR/package
 rm -rf -- "$work"; mkdir -p "$work" "$OUT_DIR"; cd "$work"
 version=$(sed -n 's/^set(PRODUCT_VERSION \(.*\))$/\1/p' "$REPO/cmake/Product.cmake")
 [[ -n $version ]] || die "No version in cmake/Product.cmake."
+stage=$(sed -n 's/^set(PRODUCT_VERSION_STAGE "\(.*\)")$/\1/p' "$REPO/cmake/Product.cmake")
+version+=${stage:+~$stage}  # "1.1.0~dev" is older than "1.1.0" to apt, so the release replaces it
 cmake -S "$REPO" -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=/usr -DARGUSSWEEP_BUILD_TESTS=OFF || missing "something CMake names above" build-deps.txt
 cmake --build build --parallel "$JOBS"
 pkg=$work/pkg

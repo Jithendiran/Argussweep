@@ -4,7 +4,8 @@
 //               `of`: the bar is the share of this reading of the page's device. In a narrow window the last ones are left out.
 //     ofPage    only parts of the device the page is about        types     only these codes of "device.type"
 //     sort, descending, filter (a field to search in)             folded    closed at the start
-//     inspect   a click shows the details of the device           optional  not there without rows; else it says `empty`
+//     inspect   a click shows the details of the device           optional  not there without rows; else it says `empty`,
+//     locked    said instead of `empty` while not unlocked        or "None"
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -45,8 +46,10 @@ Panel {
         id: plain
         ColumnLayout {
             spacing: Kirigami.Units.largeSpacing
-            RowLayout {
-                spacing: Kirigami.Units.largeSpacing
+            GridLayout {
+                columns: root.availableWidth < Sizes.unit * 28 ? 1 : 2
+                columnSpacing: Kirigami.Units.largeSpacing
+                rowSpacing: Kirigami.Units.largeSpacing
                 CardTitle { text: root.def.title; subtitle: root.page.text(root.def.subtitle) }
                 PageSearch {
                     id: search
@@ -88,6 +91,7 @@ Panel {
                 ColumnHeader {
                     Layout.fillWidth: true
                     alignLeft: true
+                    help: root.def.nameHelp ?? i18n("The name of each one.")
                     text: root.def.nameTitle
                     active: rows.sortMetric === "name"
                     descending: rows.descending
@@ -98,7 +102,14 @@ Panel {
                     Cell {
                         id: heading
                         required property var modelData
+                        readonly property string help: modelData.help ?? (modelData.metric === undefined ? "" : Session.help(modelData.metric))
+                        // A column that does not sort has a disabled heading, which the pointer passes through.
+                        HoverHandler { id: over; enabled: heading.modelData.metric === undefined }
+                        Controls.ToolTip.visible: over.hovered && help !== ""
+                        Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+                        Controls.ToolTip.text: help
                         ColumnHeader {
+                            help: heading.help
                             anchors.fill: parent
                             enabled: heading.modelData.metric !== undefined
                             alignLeft: heading.modelData.text || heading.modelData.meter ? true : false
@@ -180,6 +191,11 @@ Panel {
                                     font.features: {"tnum": 1}
                                     text: row.about(cell.modelData)
                                     color: text === "—" ? Kirigami.Theme.disabledTextColor : Kirigami.Theme.textColor
+                                    // A cut text is read under the pointer; as text only, whoever chose it.
+                                    HoverHandler { id: over }
+                                    Controls.ToolTip.visible: over.hovered && truncated
+                                    Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+                                    Controls.ToolTip.text: Session.formatter.plain(text)
                                 }
                             }
                         }
@@ -190,7 +206,8 @@ Panel {
                 Layout.fillWidth: true
                 Layout.margins: Kirigami.Units.largeSpacing
                 visible: rows.count === 0 && Session.state === Session.Live
-                text: rows.search.trim() !== "" ? i18n("Nothing matches") : root.def.empty ?? i18n("None")
+                text: rows.search.trim() !== "" ? i18n("Nothing matches")
+                      : !Session.admin.unlocked && root.def.locked !== undefined ? root.def.locked : root.def.empty ?? i18n("None")
                 wrapMode: Text.Wrap
                 color: Kirigami.Theme.disabledTextColor
             }

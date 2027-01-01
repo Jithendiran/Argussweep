@@ -1,11 +1,14 @@
 // Names and icons of apps, from their menu entries.
 #pragma once
+#include "client/app_group.h"
+
 #include <QHash>
 #include <QString>
 
 namespace argussweep::app {
 
-inline const QString kKernelApp = QStringLiteral("kernel");  // key of the group "Linux kernel"
+using client::kKernelApp;
+using client::userName;
 
 struct AppName {
     QString key;   // processes with the same key are shown together
@@ -20,12 +23,8 @@ public:
     [[nodiscard]] const AppName &find(const QString &app, bool kernelThread);
 
 private:
-    // Asks the desktop's menu entries for an app nobody asked about before.
-    [[nodiscard]] static AppName lookUp(const QString &app);
-    QHash<QString, AppName> m_known;
+    client::AppGroups m_groups;
+    QHash<QString, AppName> m_known;  // by key: looking up an icon reads the theme
 };
-
-// The login name of a user; the number when the computer does not know one.
-[[nodiscard]] QString userName(quint32 id);
 
 }  // namespace argussweep::app

@@ -39,9 +39,10 @@ def bad(text):
 
 @cache
 def repo_files():
-    """Every file of the repository that exists, also new ones that are not committed yet."""
+    """Every file of the repository that exists, also new ones that are not committed yet. Sorted: Git lists those first, and a
+    stamp must not change when they are committed."""
     listed = subprocess.run(["git", "-C", ROOT, "ls-files", "-co", "--exclude-standard"], capture_output=True, text=True, check=True).stdout
-    return [name for name in listed.split("\n") if name and (ROOT / name).is_file()]
+    return sorted(name for name in listed.split("\n") if name and (ROOT / name).is_file())
 
 
 @cache

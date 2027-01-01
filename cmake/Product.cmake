@@ -1,7 +1,13 @@
 # The Argussweep identities for the desktop entry, D-Bus service, helper and configuration.
 set(PRODUCT_DISPLAY_NAME "Argussweep")
 set(PRODUCT_SUMMARY "See what your computer is doing right now")
-set(PRODUCT_VERSION 1.0.0)
+# The release this code is, or is going to be, and "dev" while it is not released yet; empty on main: docs/RELEASING.md.
+set(PRODUCT_VERSION 1.1.0)
+set(PRODUCT_VERSION_STAGE "")
+set(PRODUCT_VERSION_TEXT ${PRODUCT_VERSION})  # what the programs say they are
+if(PRODUCT_VERSION_STAGE)
+    string(APPEND PRODUCT_VERSION_TEXT "-${PRODUCT_VERSION_STAGE}")
+endif()
 
 set(PRODUCT_APP_ID io.github.jithendiran.Argussweep)
 set(PRODUCT_SERVICE_NAME io.github.jithendiran.Argussweep.Monitor1)

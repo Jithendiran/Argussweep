@@ -445,7 +445,7 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(item(u"Process %1 · %2"_s.arg(m_target.processId()).arg(qEnvironmentVariable("USER"))) != nullptr, kSoon);
         QTRY_VERIFY_WITH_TIMEOUT(item(u"Fair share of memory"_s) != nullptr, kSoon);
         picture("details");
-        click(item(u"Files"_s));
+        click(item(u"All open"_s));
         QTRY_VERIFY_WITH_TIMEOUT(item(u"None right now"_s) == nullptr, kSoon);
         picture("files");
         click(named("closeInspector"));
@@ -547,7 +547,7 @@ private Q_SLOTS:
         // A question is open: letters are not for the page behind it.
         QTRY_VERIFY_WITH_TIMEOUT(topmost(u"serviceRow"_s) != nullptr, kSoon);
         QMetaObject::invokeMethod(m_app->window, "changeService", u"nothing.service"_s, u"user"_s, u"stop"_s);
-        QTRY_VERIFY_WITH_TIMEOUT(item(u"Stop nothing.service?"_s) != nullptr && isOpen("serviceDialog"), kSoon);
+        QTRY_VERIFY_WITH_TIMEOUT(item(u"Stop nothing?"_s) != nullptr && isOpen("serviceDialog"), kSoon);
         type(u"x"_s);
         QCOMPARE(item(u"Name or description"_s, "placeholderText")->property("text").toString(), QString());
         QTest::keyClick(m_app->window, Qt::Key_Escape);
@@ -606,20 +606,35 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(nothingOpen(), kSoon);
         m_app->window->grabWindow();  // the new headings get their places when the window is drawn
 
-        // The line left of a heading is dragged to the left: that column gets wider.
+        // The line right of a heading is dragged to the right: that column gets wider.
         const qreal width = heading(u"Memory"_s)->width();
         const auto sorted = item(u"processList"_s, "objectName")->property("model").value<QObject *>()->property("sortColumn");
         QQuickItem *const handle = test::find(heading(u"Memory"_s), "objectName", u"columnHandle"_s);
         QVERIFY(handle != nullptr);
         const QPoint from = handle->mapToScene({handle->width() / 2, handle->height() / 2}).toPoint();
         QTest::mousePress(m_app->window, Qt::LeftButton, {}, from);
-        QTest::mouseMove(m_app->window, from - QPoint(20, 0));
-        QTest::mouseMove(m_app->window, from - QPoint(40, 0));
-        QTest::mouseRelease(m_app->window, Qt::LeftButton, {}, from - QPoint(40, 0));
+        QTest::mouseMove(m_app->window, from + QPoint(20, 0));
+        QTest::mouseMove(m_app->window, from + QPoint(40, 0));
+        QTest::mouseRelease(m_app->window, Qt::LeftButton, {}, from + QPoint(40, 0));
         QTRY_COMPARE_WITH_TIMEOUT(settings->columnWidths().value(u"processes/memory"_s).toInt(), qRound(width) + 40, kSoon);
         QTRY_COMPARE_WITH_TIMEOUT(qRound(heading(u"Memory"_s)->width()), qRound(width) + 40, kSoon);
         QCOMPARE(item(u"processList"_s, "objectName")->property("model").value<QObject *>()->property("sortColumn"), sorted);
         picture("columns");
+
+        // The names have a line of their own, and no other column changes with it.
+        m_app->window->grabWindow();
+        const qreal names = heading(u"Name"_s)->width(), memory = heading(u"Memory"_s)->width();
+        QQuickItem *const edge = test::find(heading(u"Name"_s), "objectName", u"columnHandle"_s);
+        QVERIFY(edge != nullptr);
+        const QPoint at = edge->mapToScene({edge->width() / 2, edge->height() / 2}).toPoint();
+        QTest::mousePress(m_app->window, Qt::LeftButton, {}, at);
+        QTest::mouseMove(m_app->window, at - QPoint(15, 0));
+        QTest::mouseMove(m_app->window, at - QPoint(30, 0));
+        QTest::mouseRelease(m_app->window, Qt::LeftButton, {}, at - QPoint(30, 0));
+        QTRY_COMPARE_WITH_TIMEOUT(settings->columnWidths().value(u"processes/name"_s).toInt(), qRound(names) - 30, kSoon);
+        QTRY_COMPARE_WITH_TIMEOUT(qRound(heading(u"Name"_s)->width()), qRound(names) - 30, kSoon);
+        QCOMPARE(qRound(heading(u"Memory"_s)->width()), qRound(memory));
+        picture("columns-name");
 
         click(headings(), Qt::RightButton);
         QVERIFY(test::clickMenu(u"As many as fit, as at the start"_s, kSoon));
@@ -629,6 +644,70 @@ private Q_SLOTS:
         QTest::qWait(300);
     }
     // The health card's button opens all a drive says about itself.
+    // With the columns the app chose itself, every line follows the pointer to the end, and what one line was given
+    // stays when the next one is dragged. No column leaves the table because another one got wider.
+    void everyLineOfTheStartingColumnsCanBeDragged()
+    {
+        auto *const settings = m_app->session.settings();
+        const auto headings = [this] { return item(u"columnHeadings"_s, "objectName"); };
+        const auto handles = [headings] {
+            QList<QQuickItem *> found;
+            findAll(headings(), u"columnHandle"_s, found);
+            std::ranges::sort(found, {}, [](const QQuickItem *each) { return each->mapToScene({}).x(); });
+            return found;
+        };
+        m_app->window->resize(1250, 800);
+        QTRY_VERIFY_WITH_TIMEOUT(headings() != nullptr && handles().size() >= 4, kSoon);
+        QVERIFY(settings->columns().isEmpty() && settings->columnWidths().isEmpty());
+        m_app->window->grabWindow();
+        const qsizetype count = handles().size();
+
+        // One line, in small steps as a hand does it. Gives the width the column had and the one it has now.
+        const auto drag = [&](qsizetype at, int by) {
+            m_app->window->grabWindow();
+            const QPointer<QQuickItem> handle = handles().value(at);
+            QVERIFY(handle != nullptr);
+            const QString column = handle->property("column").toString(), key = u"processes/"_s + column;
+            const int before = qRound(handle->property("current").toReal());
+            const QPoint from = handle->mapToScene({handle->width() / 2, handle->height() / 2}).toPoint();
+            QTest::mousePress(m_app->window, Qt::LeftButton, {}, from);
+            for (int step = 1; step <= 10; ++step) {
+                QTest::mouseMove(m_app->window, from + QPoint(by * step / 10, 0));
+                QTest::qWait(20);
+                QVERIFY2(handle != nullptr, qPrintable(u"the line of \"%1\" was replaced while it was dragged"_s.arg(column)));
+            }
+            QTest::mouseRelease(m_app->window, Qt::LeftButton, {}, from + QPoint(by, 0));
+            QTRY_COMPARE_WITH_TIMEOUT(settings->columnWidths().value(key).toInt(), before + by, kSoon);
+            QTRY_VERIFY_WITH_TIMEOUT(handles().size() == count, kSoon);
+            QTRY_COMPARE_WITH_TIMEOUT(qRound(handles().value(at)->property("current").toReal()), before + by, kSoon);
+        };
+        drag(1, 30);
+        const QVariantMap first = settings->columnWidths();
+        drag(2, 30);
+        for (auto kept = first.cbegin(); kept != first.cend(); ++kept)
+            QCOMPARE(settings->columnWidths().value(kept.key()), kept.value());
+        drag(3, -25);
+        // The table is now wider than the window: the last lines are reached by scrolling to its end.
+        QQuickItem *const list = item(u"processList"_s, "objectName");
+        const auto end = [list] { return list->property("contentWidth").toReal() - list->width(); };
+        const auto scrollTo = [&](qreal x) { list->setProperty("contentX", x); QTest::qWait(100); };
+        QVERIFY(end() > 0);
+        scrollTo(end());
+        drag(count - 1, 40);
+        picture("columns-many");
+        // Narrower while at the end: the table must not be left standing past its end.
+        scrollTo(end());
+        drag(count - 1, -60);
+        QTRY_VERIFY_WITH_TIMEOUT(list->property("contentX").toReal() <= std::max(-list->property("leftMargin").toReal(), end()) + 1, kSoon);
+        scrollTo(-list->property("leftMargin").toReal());
+        drag(0, -20);
+        drag(2, -15);
+
+        click(headings(), Qt::RightButton);
+        QVERIFY(test::clickMenu(u"As many as fit, as at the start"_s, kSoon));
+        QTRY_VERIFY_WITH_TIMEOUT(settings->columnWidths().isEmpty(), kSoon);
+        QTRY_VERIFY_WITH_TIMEOUT(nothingOpen(), kSoon);
+    }
     void aDriveSaysMore()
     {
         const QSize before = m_app->window->size();

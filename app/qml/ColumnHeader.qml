@@ -10,11 +10,15 @@ Controls.AbstractButton {
     property bool active: false
     property bool descending: false
     property bool alignLeft: false
+    property string help   // what the column counts, shown under the pointer
 
     implicitHeight: Sizes.unit * 2
     rightPadding: alignLeft ? 0 : Kirigami.Units.smallSpacing * 2
     leftPadding: alignLeft ? Kirigami.Units.smallSpacing * 2 : 0
     hoverEnabled: true
+    Controls.ToolTip.visible: help !== "" && hovered && !down
+    Controls.ToolTip.delay: Kirigami.Units.toolTipDelay
+    Controls.ToolTip.text: help
     activeFocusOnTab: true
     Accessible.role: Accessible.ColumnHeader
     Accessible.name: text

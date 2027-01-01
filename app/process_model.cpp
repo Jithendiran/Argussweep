@@ -60,24 +60,14 @@ void add(client::Process &sum, const client::Process &process)
     sum.readTotal += process.readTotal;
     sum.writeTotal += process.writeTotal;
     sum.gpuMemory += process.gpuMemory;
+    sum.gpuReserved += process.gpuReserved;
+    sum.gpuShared += process.gpuShared;
+    sum.gpuSplit = sum.gpuSplit || process.gpuSplit;
     sum.connections += process.connections;
     sum.receive += process.receive;
     sum.send += process.send;
     sum.openFiles += process.openFiles;
     sum.memoryRead += process.memoryRead;
-}
-
-// The word for Linux's letter.
-QString stateWord(const QString &letter)
-{
-    if (letter == u"R") return i18nc("state of a process", "Running");
-    if (letter == u"S") return i18nc("state of a process", "Sleeping");
-    if (letter == u"D") return i18nc("state of a process", "Waiting for a device");
-    if (letter == u"I") return i18nc("state of a process", "Idle");
-    if (letter == u"T") return i18nc("state of a process", "Paused");
-    if (letter == u"t") return i18nc("state of a process", "Stopped by a debugger");
-    if (letter == u"Z") return i18nc("state of a process", "Ended");
-    return u"—"_s;
 }
 
 // Negative, zero or positive, like QString::compare. Where many processes have the same speed (mostly none), what
@@ -100,6 +90,8 @@ int compare(const ProcessRow &a, const ProcessRow &b, ProcessModel::Column colum
     case ProcessModel::ByWriteTotal: return numbers(p.writeTotal, q.writeTotal);
     case ProcessModel::ByGpu: return numbers(std::tie(p.gpu, p.gpuMemory), std::tie(q.gpu, q.gpuMemory));
     case ProcessModel::ByGpuMemory: return numbers(p.gpuMemory, q.gpuMemory);
+    case ProcessModel::ByGpuReserved: return numbers(std::tie(p.gpuReserved, p.gpuMemory), std::tie(q.gpuReserved, q.gpuMemory));
+    case ProcessModel::ByGpuShared: return numbers(std::tie(p.gpuShared, p.gpuMemory), std::tie(q.gpuShared, q.gpuMemory));
     case ProcessModel::ByReceive: return numbers(std::tie(p.receive, p.send, p.connections), std::tie(q.receive, q.send, q.connections));
     case ProcessModel::BySend: return numbers(std::tie(p.send, p.receive, p.connections), std::tie(q.send, q.receive, q.connections));
     case ProcessModel::ByConnections: return numbers(p.connections, q.connections);
@@ -119,6 +111,18 @@ bool descendsFirst(ProcessModel::Column column)
 }
 
 }  // namespace
+
+QString stateWord(const QString &letter)
+{
+    if (letter == u"R") return i18nc("state of a process", "Running");
+    if (letter == u"S") return i18nc("state of a process", "Sleeping");
+    if (letter == u"D") return i18nc("state of a process", "Waiting for a device");
+    if (letter == u"I") return i18nc("state of a process", "Idle");
+    if (letter == u"T") return i18nc("state of a process", "Paused");
+    if (letter == u"t") return i18nc("state of a process", "Stopped by a debugger");
+    if (letter == u"Z") return i18nc("state of a process", "Ended");
+    return u"—"_s;
+}
 
 ProcessModel::ProcessModel(QObject *parent)
     : SyncedListModel(parent), m_me(getuid()), m_physicalMemory(std::max(1.0, double(sysconf(_SC_PHYS_PAGES)) * double(sysconf(_SC_PAGESIZE)))), m_cpuThreads(int(std::max(1U, std::thread::hardware_concurrency())))
@@ -245,6 +249,15 @@ std::optional<client::Process> ProcessModel::onDevice(const client::Process &pro
     } else if (m_device.startsWith(u"gpu:")) {
         own.gpu = first;
         own.gpuMemory = quint64(second);
+        const QString parts = u"gpu-memory:"_s + m_device.sliced(4);  // behind "gpu:"
+        own.gpuReserved = own.gpuShared = 0;
+        own.gpuSplit = false;
+        for (const client::DeviceUse &use : process.uses)
+            if (use.device == parts) {
+                own.gpuReserved = quint64(use.first);
+                own.gpuShared = quint64(use.second);
+                own.gpuSplit = true;
+            }
     } else {
         own.openFiles = count;  // drive speeds stay the totals: Linux does not count them drive by drive
     }
@@ -299,12 +312,15 @@ void ProcessModel::update(bool refreshAll)
         add(sum, process);
         ProcessRow row{.group = false, .open = false, .depth = m_grouped ? 1 : 0, .members = 1, .locked = (process.flags & client::IoDenied) != 0 ? 1 : 0,
                        .closed = (process.flags & client::DevicesDenied) != 0 ? 1 : 0, .app = app.key, .name = process.name, .icon = app.icon, .totals = process};
+        row.waiting = (process.flags & client::RatesWaiting) != 0 ? 1 : 0;
+        row.paused = process.state == u"T";
         if (!m_grouped) {
             flat.append(std::move(row));
             continue;
         }
         ProcessRow &group = groups[app.key];
-        if (group.members++ == 0) {
+        const bool first = group.members++ == 0;
+        if (first) {
             group.group = true;
             group.open = query.isEmpty() ? m_openGroups.contains(app.key) : !m_collapsedSearchGroups.contains(app.key);
             group.app = app.key;
@@ -315,7 +331,13 @@ void ProcessModel::update(bool refreshAll)
         group.oneUser = group.oneUser && group.totals.user == process.user;
         group.locked += row.locked;
         group.closed += row.closed;
+        group.waiting += row.waiting;
+        group.paused = group.paused || row.paused;
         add(group.totals, process);
+        // What only one process has is also its app's, as long as it is the only one.
+        group.totals.state = first ? process.state : QString();
+        group.totals.nice = first ? process.nice : 0;
+        group.totals.key = first ? process.key : client::ProcessKey{};
         if (group.open)
             children[app.key].append(std::move(row));
     }
@@ -403,6 +425,8 @@ void ProcessModel::addTotals(const client::Process &sum)
     whole(u"swap"_s, u"swap"_s, u"swap.used"_s);
     if (const QString card = graphicsDevice(); !card.isEmpty()) {
         whole(u"gpu"_s, card, u"gpu.usage"_s);
+        whole(u"gpuReserved"_s, card, u"gpu.vram.used"_s);
+        whole(u"gpuShared"_s, card, u"gpu.shared.used"_s);
         // A program's graphics memory is in the part reserved for graphics and in the part shared with the rest.
         const double reserved = Session::instance().number(card, u"gpu.vram.used"_s), shared = Session::instance().number(card, u"gpu.shared.used"_s);
         if (!std::isnan(reserved) || !std::isnan(shared))
@@ -440,7 +464,7 @@ QString ProcessModel::columnText(const ProcessRow &row, int role) const
 {
     const client::UnitChoices &units = Session::instance().settings()->units();
     const client::Process &p = row.totals;
-    const bool waiting = !row.group && (p.flags & client::RatesWaiting) != 0;
+    const bool waiting = row.waiting == row.members;
     const bool kernel = (p.flags & client::KernelThread) != 0;
     const QString unknown = u"—"_s;
     const auto number = [&](QStringView unit, double value) { return client::formatNumber(unit, value, units); };
@@ -455,7 +479,13 @@ QString ProcessModel::columnText(const ProcessRow &row, int role) const
             return row.closed == row.members && !kernel ? lockedText() : unknown;
         return number(unit, value);
     };
+    // A program that uses graphics memory of which the parts are not known: a dash, not 0.
+    const auto part = [&](quint64 value) {
+        return (p.flags & client::UsesGpu) != 0 && !p.gpuSplit ? unknown : device(client::UsesGpu, u"bytes", double(value));
+    };
     switch (role) {
+    case GpuReservedRole: return part(p.gpuReserved);
+    case GpuSharedRole: return part(p.gpuShared);
     case CpuRole:
         return waiting ? unknown : number(u"percent", p.cpu * (Session::instance().settings()->cpuPerThread() ? m_cpuThreads : 1));
     case MemoryRole: return !row.group && kernel ? unknown : number(u"bytes", double(p.memory));
@@ -498,13 +528,13 @@ QVariant ProcessModel::data(const QModelIndex &index, int role) const
     case UserRole: return row.oneUser ? userName(p.user) : i18nc("processes of more than one user", "Several");
     case CpuNumberRole: return p.cpu;
     case ThreadsRole: return p.threads;
-    case PausedRole: return !row.group && p.state == u"T";
+    case PausedRole: return row.paused;
     case MineRole: return p.user == m_me;
     case FlagsRole: return p.flags;
     case NiceRole: return p.nice;
     // One process has these; an app of many has no single answer.
-    case PriorityRole: return row.group ? u"—"_s : QString::number(p.nice);
-    case StateRole: return row.group ? u"—"_s : stateWord(p.state);
+    case PriorityRole: return row.members > 1 ? u"—"_s : QString::number(p.nice);
+    case StateRole: return row.members > 1 ? u"—"_s : stateWord(p.state);
     case MemoryShareRole: return 100.0 * double(p.memory) / m_physicalMemory;
     case CpuRole:
     case MemoryRole:
@@ -515,6 +545,8 @@ QVariant ProcessModel::data(const QModelIndex &index, int role) const
     case ReadTotalRole:
     case WriteTotalRole:
     case GpuMemoryRole:
+    case GpuReservedRole:
+    case GpuSharedRole:
     case ReceiveRole:
     case SendRole:
     case ConnectionsRole:
@@ -532,7 +564,8 @@ QHash<int, QByteArray> ProcessModel::roleNames() const
             {PausedRole, "paused"}, {MineRole, "mine"}, {FlagsRole, "flags"}, {MemoryShareRole, "memoryShare"}, {SwapRole, "swap"},
             {ReadTotalRole, "readTotal"}, {WriteTotalRole, "writeTotal"}, {GpuMemoryRole, "gpuMemory"}, {ReceiveRole, "receive"},
             {SendRole, "send"}, {ConnectionsRole, "connections"}, {OpenFilesRole, "openFiles"}, {NiceRole, "nice"},
-            {PriorityRole, "priority"}, {StateRole, "state"}, {MemoryReadRole, "memoryRead"}};
+            {PriorityRole, "priority"}, {StateRole, "state"}, {MemoryReadRole, "memoryRead"}, {GpuReservedRole, "gpuReserved"},
+            {GpuSharedRole, "gpuShared"}};
 }
 
 QVariantList ProcessModel::keysOf(int row) const

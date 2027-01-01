@@ -36,6 +36,7 @@ public:
     QList<client::Process> m_processes;
     QStringList m_topics;
     QHash<quint32, client::SourceError> m_refusals;
+    QList<client::Reading> m_details;  // of every process that is not refused
     QStringList m_log;
     bool m_settled = true;
 
@@ -50,7 +51,7 @@ public:
         if (m_refusals.contains(key.pid))  // as the service answers: the values are there, but locked
             answer(QList<client::Reading>{{u"process.cwd"_s, client::ReadingStatus::NeedsAdmin, 0.0}});
         else
-            answer({});
+            answer(m_details);
     }
     void list(QObject *, const client::ProcessKey &key, const QString &, client::Answer<client::TextTable> answer) override
     {
@@ -187,8 +188,29 @@ private Q_SLOTS:
         QVERIFY(entry.open(QIODevice::WriteOnly));
         entry.write("[Desktop Entry]\nType=Application\nName=Painted App\nExec=true\nIcon=" + icon.toUtf8() + "\n");
         entry.close();
+        // Two entries for one program, as a browser ships them: one hidden, under the name the desktop starts it by.
+        for (const auto &[file, more] : std::initializer_list<std::pair<QString, QByteArray>>{
+                 {u"org.example.Twin"_s, "Exec=twin %U\nNoDisplay=true\n"}, {u"example-twin"_s, "Exec=twin %U\n"}, {u"org.example.OtherTwin"_s, "Exec=other\n"}}) {
+            QFile twin(folder + u'/' + file + u".desktop"_s);
+            QVERIFY(twin.open(QIODevice::WriteOnly));
+            twin.write("[Desktop Entry]\nType=Application\nName=Twin App\n" + more);
+        }
     }
-    void cleanupTestCase() { QFile::remove(QStandardPaths::writableLocation(QStandardPaths::ApplicationsLocation) + u"/org.example.Painted.desktop"_s); }
+    void cleanupTestCase()
+    {
+        for (const char *name : {"org.example.Painted", "org.example.Twin", "example-twin", "org.example.OtherTwin"})
+            QFile::remove(QStandardPaths::writableLocation(QStandardPaths::ApplicationsLocation) + u'/' + QString::fromLatin1(name) + u".desktop"_s);
+    }
+    // One program with two menu entries is one app; a second program that only has the same name is not.
+    void twoEntriesOfOneProgramAreOneApp()
+    {
+        ProcessModel model;
+        m_source.show({process(1, "browser", "org.example.Twin", 2), process(2, "handler", "example-twin", 1), process(3, "other", "org.example.OtherTwin", 0.5)});
+        QCOMPARE(model.rowCount(), 2);
+        QCOMPARE(names(model).first(), u"Twin App"_s);
+        QCOMPARE(model.index(0, 0).data(ProcessModel::AppRole).toString(), u"example-twin"_s);  // the entry the menu shows
+        QCOMPARE(model.keysOf(0).size(), 2);
+    }
     void init() { m_session = std::make_unique<Session>(m_source, m_admin, KSharedConfig::openConfig(m_folder.filePath(u"testrc"_s))); }
     void cleanup()
     {
@@ -521,6 +543,30 @@ private Q_SLOTS:
         QCOMPARE(names(model), (QStringList{u"c"_s, u"b"_s, u"a"_s}));
         QCOMPARE(model.index(1, 0).data(ProcessModel::StateRole).toString(), u"Running"_s);
     }
+    // An app of one process says what its process says; of several there is no single answer.
+    void anAppOfOneProcessShowsWhatItsProcessDoes()
+    {
+        ProcessModel model;
+        auto first = process(7, "first", "org.example.Alone", 1);
+        first.state = u"T"_s;
+        first.nice = 10;
+        first.flags = client::RatesWaiting;
+        m_source.show({first});
+        const auto of = [&](int role) { return model.index(0, 0).data(role).toString(); };
+        QCOMPARE(of(ProcessModel::StateRole), u"Paused"_s);
+        QCOMPARE(of(ProcessModel::PriorityRole), u"10"_s);
+        QCOMPARE(of(ProcessModel::PidRole), u"7"_s);
+        QVERIFY(model.index(0, 0).data(ProcessModel::PausedRole).toBool());  // its menu then offers "Continue"
+        QCOMPARE(of(ProcessModel::CpuRole), u"\u2014"_s);   // no second reading yet: not 0
+        QCOMPARE(of(ProcessModel::ReadRole), u"\u2014"_s);
+
+        m_source.show({first, process(8, "second", "org.example.Alone", 1)});
+        QCOMPARE(of(ProcessModel::StateRole), u"\u2014"_s);
+        QCOMPARE(of(ProcessModel::PriorityRole), u"\u2014"_s);
+        QCOMPARE(of(ProcessModel::PidRole), u"0"_s);
+        QVERIFY(model.index(0, 0).data(ProcessModel::PausedRole).toBool());  // one of them is paused
+        QVERIFY(of(ProcessModel::CpuRole) != u"\u2014"_s);
+    }
     // Each table keeps its own columns; a second table is not touched.
     void chosenColumnsAndWidthsAreKept()
     {
@@ -844,6 +890,8 @@ private Q_SLOTS:
         m_source.show({process(1, "a", "", 2)});
         QCOMPARE(total(u"gpu"_s).toDouble(), 12.0);
         QCOMPARE(total(u"gpuMemory"_s).toDouble(), 3072.0);
+        QCOMPARE(total(u"gpuReserved"_s).toDouble(), 1024.0);
+        QCOMPARE(total(u"gpuShared"_s).toDouble(), 2048.0);
         // With two, neither speaks for the computer, until a table is about one of them.
         client::Device second = card;
         second.id = u"gpu:card1"_s;
@@ -853,6 +901,53 @@ private Q_SLOTS:
         QVERIFY(!total(u"gpuMemory"_s).isValid());
     }
     // Icons of apps come from the menu entry and the user's icon theme, not from drawings of ours.
+    void graphicsMemoryInItsTwoParts()
+    {
+        ProcessModel model;
+        model.setGrouped(false);
+        client::Process split = process(1, "split", "", 2), whole = process(2, "whole", "", 1);
+        split.flags = whole.flags = client::UsesGpu;
+        split.gpuMemory = 6 * 1024 * 1024;
+        split.gpuReserved = 1024 * 1024;
+        split.gpuShared = 5 * 1024 * 1024;
+        split.gpuSplit = true;
+        split.uses = {{u"gpu:card0"_s, 0, 1024 * 1024, 1}, {u"gpu-memory:card0"_s, 1024 * 1024, 0, 1},
+                      {u"gpu:card1"_s, 0, 5 * 1024 * 1024, 1}, {u"gpu-memory:card1"_s, 4 * 1024 * 1024, 1024 * 1024, 1}};
+        whole.gpuMemory = 2 * 1024 * 1024;  // as an older service says it: no parts
+        whole.uses = {{u"gpu:card1"_s, 0, 2 * 1024 * 1024, 1}};
+        m_source.show({split, whole});
+        model.setSortColumn(ProcessModel::ByGpuShared);
+        const auto cells = [&](int row) {
+            return QStringList{model.index(row, 0).data(ProcessModel::GpuReservedRole).toString(),
+                               model.index(row, 0).data(ProcessModel::GpuSharedRole).toString(),
+                               model.index(row, 0).data(ProcessModel::GpuMemoryRole).toString()};
+        };
+        QCOMPARE(cells(0), (QStringList{u"1.0 MiB"_s, u"5.0 MiB"_s, u"6.0 MiB"_s}));
+        QCOMPARE(cells(1), (QStringList{u"—"_s, u"—"_s, u"2.0 MiB"_s}));  // not known, which is not 0
+
+        model.setDevice(u"gpu:card1"_s);  // of this card alone
+        QCOMPARE(cells(0), (QStringList{u"4.0 MiB"_s, u"1.0 MiB"_s, u"5.0 MiB"_s}));
+        QCOMPARE(cells(1), (QStringList{u"—"_s, u"—"_s, u"2.0 MiB"_s}));
+
+        // The side panel says the same, and names the files on drives apart from everything that is open.
+        split.openFiles = 7;
+        m_source.show({split});
+        ProcessInspector inspector;
+        inspector.setActive(true);
+        inspector.setProcess({{u"pid"_s, 1}, {u"start"_s, QString::number(split.key.start)}, {u"mine"_s, true}});
+        const auto value = [&](QStringView metric) {
+            for (int row = 0; row < inspector.rowCount(); ++row)
+                if (inspector.index(row, 0).data(ProcessInspector::MetricRole).toString() == metric)
+                    return inspector.index(row, 0).data(ProcessInspector::ValueRole).toString();
+            return QString();
+        };
+        m_source.m_details = {};
+        QCOMPARE(value(u"process.gpu.memory"), u"6.0 MiB"_s);
+        QCOMPARE(value(u"process.gpu.reserved"), u"1.0 MiB"_s);
+        QCOMPARE(value(u"process.gpu.shared"), u"5.0 MiB"_s);
+        QCOMPARE(value(u"process.files_on_drives"), u"7"_s);
+    }
+
     void appsHaveTheIconOfTheirMenuEntry()
     {
         ProcessModel model;
@@ -866,6 +961,44 @@ private Q_SLOTS:
         QCOMPARE(m_admin.secondsLeft(), 0);
         m_admin.lock();  // locked already: nothing to give back
         QVERIFY(!m_admin.unlocked());
+    }
+    // The panel reads at other moments than the table: what both show is taken from the table's list.
+    void theSidePanelAgreesWithTheTable()
+    {
+        for (const auto &[id, unit] : std::initializer_list<std::pair<QString, QString>>{
+                 {u"process.status.State"_s, u"text"_s}, {u"process.status.Threads"_s, u"count"_s}, {u"process.status.VmRSS"_s, u"bytes"_s}})
+            m_source.m_catalogue.insert(id, {id, id, unit, {}, {}, {}, {}});
+        m_source.m_details = {{u"process.status.State"_s, client::ReadingStatus::Ok, u"Running"_s},
+                              {u"process.status.Threads"_s, client::ReadingStatus::Ok, 99.0},
+                              {u"process.status.VmRSS"_s, client::ReadingStatus::Ok, 999e6}};
+        const auto done = qScopeGuard([&] { m_source.m_details.clear(); });
+        auto listed = process(7, "alone", "", 1);
+        listed.state = u"S"_s;
+        listed.threads = 3;
+        listed.memory = 5 * 1024 * 1024;
+        m_source.show({listed});
+
+        ProcessInspector inspector;
+        inspector.setActive(true);
+        inspector.setProcess({{u"pid"_s, 7}, {u"start"_s, QString::number(listed.key.start)}, {u"mine"_s, true}});
+        const auto value = [&](QStringView metric) {
+            for (int row = 0; row < inspector.rowCount(); ++row)
+                if (inspector.index(row, 0).data(ProcessInspector::MetricRole).toString() == metric)
+                    return inspector.index(row, 0).data(ProcessInspector::ValueRole).toString();
+            return QString();
+        };
+        QCOMPARE(value(u"process.status.State"), u"Sleeping"_s);
+        QCOMPARE(value(u"process.status.Threads"), u"3"_s);
+        QCOMPARE(value(u"process.status.VmRSS"), u"5.0 MiB"_s);
+
+        listed.state = u"R"_s;
+        listed.threads = 4;
+        m_source.show({listed});  // the table has a new reading, the panel has not asked again
+        QCOMPARE(value(u"process.status.State"), u"Running"_s);
+        QCOMPARE(value(u"process.status.Threads"), u"4"_s);
+
+        m_source.show({});  // it has ended: what was read last stays
+        QCOMPARE(value(u"process.status.Threads"), u"4"_s);
     }
     // Linux keeps some of one's own processes from their owner, such as this app itself after "Unlock".
     void ownProtectedProcessIsAskedThroughTheHelper()

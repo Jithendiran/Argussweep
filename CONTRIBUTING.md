@@ -16,6 +16,9 @@ A weakness that could harm people does not belong in a public report: see [SECUR
 
 ## Change the program
 
+Start your branch from `dev`, not from `main`, which holds only released code. Branch names, version numbers and how a
+release is made: [docs/RELEASING.md](docs/RELEASING.md).
+
 1. Open [docs/context/README.md](docs/context/README.md) and read the one file about the part you change. It is written for people and
    for AI tools alike: what the part shows, which functions a value goes through, and where to look when it is wrong.
    [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says why things are as they are.

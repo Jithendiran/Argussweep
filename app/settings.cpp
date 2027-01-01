@@ -1,44 +1,19 @@
 #include "settings.h"
 
+#include "client/unit_settings.h"
 #include "core/constants.h"
 
 #include <KConfigGroup>
-#include <QLocale>
 #include <algorithm>
-#include <array>
 
 using namespace Qt::StringLiterals;
 
 namespace argussweep::app {
+static_assert(Settings::ChoiceCount == client::kUnitSettings);
 namespace {
 
 const QString kGeneral = u"General"_s, kColumns = u"Columns"_s, kWidths = u"ColumnWidths"_s;
 constexpr int kWidestColumn = 2000;  // pixels; a settings file is not trusted to be sensible
-
-struct ChoiceInfo {
-    const char *key;
-    int values;  // how many entries its list has
-};
-constexpr int kUnits = 3, kSizes = 5, kTemperatures = 3, kFrequencies = 3;
-constexpr std::array<ChoiceInfo, Settings::ChoiceCount> kChoices{{
-    {"MemoryUnit", kUnits}, {"MemorySize", kSizes},
-    {"StorageUnit", kUnits}, {"StorageSize", kSizes},
-    {"DriveSpeedUnit", kUnits}, {"DriveSpeedSize", kSizes},
-    {"NetworkSpeedUnit", kUnits}, {"NetworkSpeedSize", kSizes},
-    {"Temperature", kTemperatures}, {"Frequency", kFrequencies},
-}};
-
-// What applies until the user chooses.
-int defaultChoice(Settings::Choice choice)
-{
-    switch (choice) {
-    case Settings::NetworkSpeedUnit: return static_cast<int>(client::DataUnit::Bits);
-    case Settings::Temperature:  // follows the country set in the desktop
-        return static_cast<int>(QLocale().measurementSystem() == QLocale::ImperialUSSystem ? client::TemperatureUnit::Fahrenheit
-                                                                                          : client::TemperatureUnit::Celsius);
-    default: return 0;
-    }
-}
 
 }  // namespace
 
@@ -60,23 +35,11 @@ Settings::Settings(KSharedConfig::Ptr config, QObject *parent) : QObject(parent)
     for (const QString &column : widths.keyList())
         if (const int width = widths.readEntry(column, 0); width > 0 && width <= kWidestColumn)
             m_columnWidths.insert(column, width);
-    for (int i = 0; i < ChoiceCount; ++i) {
-        const int fallback = defaultChoice(static_cast<Choice>(i));
-        const int value = group.readEntry(kChoices[std::size_t(i)].key, fallback);
-        m_choices.append(value >= 0 && value < kChoices[std::size_t(i)].values ? value : fallback);
-    }
+    m_choices = client::readUnitSettings(group);
     apply();
 }
 
-void Settings::apply()
-{
-    const auto data = [this](Choice unit) {
-        return client::DataFormat{static_cast<client::DataUnit>(m_choices[unit]), static_cast<client::Magnitude>(m_choices[unit + 1])};
-    };
-    m_units = {.memory = data(MemoryUnit), .storage = data(StorageUnit), .driveSpeed = data(DriveSpeedUnit), .networkSpeed = data(NetworkSpeedUnit),
-               .temperature = static_cast<client::TemperatureUnit>(m_choices[Temperature]),
-               .frequency = static_cast<client::FrequencyUnit>(m_choices[Frequency])};
-}
+void Settings::apply() { m_units = client::unitChoices(m_choices); }
 
 template <typename T>
 void Settings::store(T &member, T value, const char *key, void (Settings::*notify)())
@@ -101,12 +64,12 @@ void Settings::setHardwareFolded(bool value) { store(m_hardwareFolded, value, "H
 
 void Settings::setChoice(int choice, int value)
 {
-    if (choice < 0 || choice >= ChoiceCount || value < 0 || value >= kChoices[std::size_t(choice)].values || value == m_choices[choice])
+    if (!client::isUnitValue(choice, value) || value == m_choices[choice])
         return;
     int kept = m_choices[choice];
     m_choices[choice] = value;
     apply();
-    store(kept, value, kChoices[std::size_t(choice)].key, &Settings::changed);
+    store(kept, value, client::unitKey(choice), &Settings::changed);
 }
 
 void Settings::setColumns(const QString &table, const QStringList &columns)

@@ -1,4 +1,6 @@
-// The recent history of one reading, or of a few that share a unit.
+// The recent history of one reading, or of a few that share a unit. The lines glide: they flow to the left all the time,
+// one reading behind, and the newest value slides in from the right. Where the desktop's animations are off, they step
+// once for each reading instead.
 import QtQuick
 import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
@@ -19,6 +21,11 @@ Item {
     readonly property int windowMs: Session.settings.historySeconds * 1000
     readonly property bool drawn: series.some(samples => samples.length > 1)
     property var series: []
+    readonly property bool glides: Kirigami.Units.longDuration > 0
+    // How much time the width stands for. Gliding, one reading less than is kept: that one is what slides.
+    readonly property int spanMs: glides ? Math.max(Session.settings.intervalMs, windowMs - Session.settings.intervalMs) : windowMs
+    property real slide: 0      // how far right of its place the line is drawn now
+    property real readAt: 0     // Session.history.now of `series`
     readonly property real highest: series.reduce((most, samples) => samples.reduce((a, sample) => Math.max(a, sample.y), most), 0)
     // Percentages always use the whole height; other values use the next round number above the highest one in view.
     // The unit settings are named here and in label(), so that a change of them is drawn at once.
@@ -38,10 +45,24 @@ Item {
     function label(value: real): string { return units && Session.formatter.number(unit, value).replace(/[.,]0(?=\D|$)/, ""); }
     // Takes the numbers of every line from the history.
     function refresh(): void {
+        flow.stop();
+        slide = 0;
+        readAt = Session.history.now;
         series = lines.map(line => Session.history.samples(line.device ?? device, line.metric, Session.settings.historySeconds));
     }
+    // A new reading: the line stays where it is seen, and flows on to its new place at an even speed.
+    function advance(): void {
+        const perMs = plotWidth / spanMs;
+        const behind = Math.min(slide + (Session.history.now - readAt) * perMs, 2 * Session.settings.intervalMs * perMs);
+        refresh();
+        if (!glides || behind <= 0)
+            return;
+        slide = behind;
+        flow.duration = Math.round(behind / perMs);
+        flow.start();
+    }
     // Where a moment lies on the graph, from its age in milliseconds.
-    function xAt(age: real): real { return plotLeft + plotWidth * (1 - age / windowMs); }
+    function xAt(age: real): real { return plotLeft + plotWidth * (1 - age / spanMs); }
     // Where a value lies on the graph. Values above the scale stay at its top.
     function yAt(value: real): real { return plotTop + plotHeight * (1 - Math.max(0, Math.min(1, value / ceiling))); }
 
@@ -85,7 +106,13 @@ Item {
     Connections {
         target: Session.history
         enabled: root.visible
-        function onChanged() { root.refresh(); }
+        function onChanged() { root.advance(); }
+    }
+    NumberAnimation {
+        id: flow
+        target: root
+        property: "slide"
+        to: 0
     }
 
     // The space for the values at the side, for the longer of the two texts.
@@ -177,8 +204,9 @@ Item {
         width: root.plotWidth
         height: root.plotHeight + root.lineWidth * 2
         clip: true
+        // The lines and the areas below them move as one.
         Item {
-            x: -parent.x
+            x: -parent.x + root.slide
             y: -parent.y
             width: root.width
             height: root.height
@@ -234,7 +262,7 @@ Item {
     }
     Item {
         id: hint
-        readonly property real cursorAge: (1 - (pointer.point.position.x - root.plotLeft) / root.plotWidth) * root.windowMs
+        readonly property real cursorAge: pointer.hovered ? (1 - (pointer.point.position.x - root.slide - root.plotLeft) / root.plotWidth) * root.spanMs : -1
         readonly property real age: {
             if (!pointer.hovered || cursorAge < 0 || cursorAge > root.windowMs)
                 return -1;
@@ -249,7 +277,7 @@ Item {
             return nearest;
         }
         readonly property var samples: age < 0 ? [] : root.series.map(series => series.find(sample => sample.x === age) ?? null)
-        readonly property real at: root.xAt(age)
+        readonly property real at: root.xAt(age) + root.slide
         visible: age >= 0
         anchors.fill: parent
         Rectangle {

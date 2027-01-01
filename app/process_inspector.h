@@ -70,6 +70,9 @@ private:
     void clearSecrets();
     // Sorts the readings into groups and shows them.
     void showDetails(const QList<client::Reading> &readings);
+    // What the table of processes shows too is taken from its list, as the two are read at different moments; and what
+    // only the list knows is added: graphics memory and the files on drives.
+    void takeFromList(QList<ReadingRow> &readings) const;
 
     QTimer m_timer;
     QVariantMap m_process;

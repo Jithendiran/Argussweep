@@ -12,6 +12,7 @@ Page {
     // What plays or records comes with the topic "media". The totals of the whole computer come with "memory".
     topics: ["processes", "memory"].concat(programs.show === ProcessModel.UsesMedia ? ["media"] : [])
     scrolls: false
+    leastHeight: Sizes.unit * 24
 
     property alias search: programs.search
     property alias show: programs.show
@@ -68,7 +69,7 @@ Page {
                 readonly property var main: ["cpu", "memory", "readRate", "writeRate", "gpu", "receive", "send", "user", "pid"]
                 readonly property var all: ["cpu", "memory", "swap", "readRate", "writeRate", "readTotal", "writeTotal", "gpu", "gpuMemory",
                                             "receive", "send", "connections", "threads", "user", "pid"]
-                available: ["cpu", "memory", "swap", "readRate", "writeRate", "readTotal", "writeTotal", "gpu", "gpuMemory",
+                available: ["cpu", "memory", "swap", "readRate", "writeRate", "readTotal", "writeTotal", "gpu", "gpuReserved", "gpuShared", "gpuMemory",
                             "receive", "send", "connections", "openFiles", "threads", "priority", "state", "user", "pid"]
                 chosen: applicationWindow().inspectedProcess
                 Accessible.name: root.title

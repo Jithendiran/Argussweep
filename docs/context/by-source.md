@@ -108,15 +108,23 @@ Made by `scripts/check-notes.sh stamp`; do not edit. `NAME` stands for NAME.cpp 
 - `bus/wire`: `backend/messages.md`
 
 ## cli
+- `cli/canvas`: `backend/live-view.md`
+- `cli/draw`: `backend/live-view.md`
+- `cli/live`: `backend/live-view.md`
 - `cli/main`: `backend/command-line.md`, `start-up.md`
+- `cli/pages`: `backend/live-view.md`
+- `cli/rows`: `backend/live-view.md`
+- `cli/terminal`: `backend/live-view.md`
 
 ## client
 - `client/admin_access`: `backend/admin-access.md`
+- `client/app_group`: `processes/table-on-a-page.md`
 - `client/dbus_calls`: `backend/client-source.md`
 - `client/dbus_source`: `backend/client-source.md`
 - `client/format`: `backend/units.md`
 - `client/monitor_source`: `backend/client-source.md`
 - `client/types`: `backend/client-source.md`
+- `client/unit_settings`: `backend/units.md`
 
 ## cmake
 - `cmake/Hardening.cmake`: `backend/installation.md`

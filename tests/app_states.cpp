@@ -16,6 +16,20 @@ namespace {
 
 constexpr int kSoon = 6000, kMovement = 450;  // menus and dialogs open with a short movement
 
+// Every column heading on show says what its column is for, under the pointer.
+void checkHeadings(const QQuickItem *from)
+{
+    if (!from->isVisible())
+        return;
+    if (from->property("alignLeft").isValid() && from->property("help").isValid() && from->property("help").toString().isEmpty()) {
+        qWarning("a heading without an explanation: %ls", qUtf16Printable(from->property("text").toString()));
+        ++test::problems;
+    }
+    const QList<QQuickItem *> children = from->childItems();
+    for (const QQuickItem *child : children)
+        checkHeadings(child);
+}
+
 class Visit {
 public:
     explicit Visit(const QString &folder) : m_folder(folder)
@@ -128,6 +142,7 @@ public:
     void picture(const QString &name)
     {
         QTest::qWait(150);
+        checkHeadings(app.window->contentItem());
         if (!app.window->grabWindow().save(m_folder.filePath(name + u".png"_s)))
             ++test::problems;
         ++pictures;
@@ -159,7 +174,7 @@ private:
 // Every tab of the panel of a process, once.
 void visitDetails(Visit &visit, const QString &state)
 {
-    for (const QString &tab : {u"Files"_s, u"Network"_s, u"Threads"_s, u"Limits"_s, u"Variables"_s}) {
+    for (const QString &tab : {u"All open"_s, u"Network"_s, u"Threads"_s, u"Limits"_s, u"Variables"_s}) {
         visit.click([&] { return visit.tab(tab); }, tab);
         QTest::qWait(700);
         visit.picture(state + u"-tab-"_s + tab.toLower());

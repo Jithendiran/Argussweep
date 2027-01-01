@@ -1,4 +1,4 @@
-# Unlock: administrator access from the window
+# Unlock: administrator access from the window and the live view
 
 ## What it does
 Talks to the root helper: asks for the password, reads protected details, does actions on other users' processes, and locks again.
@@ -8,7 +8,8 @@ It also gets the readings that need root but no password (processor power). Once
 - `client/admin_access.cpp`: `AdminAccess`
 - `client/admin_access.h`: its class; `AdminAccess::open()` and `AdminAccess::background()`
 
-The other side, and polkit: `backend/helper.md`. The button in the window: `window/frame.md`.
+The other side, and polkit: `backend/helper.md`. The button in the window: `window/frame.md`. The key `U` of the live view:
+`live-view.md`.
 
 ## Call stack
 ```
@@ -30,7 +31,7 @@ while unlocked: Session::refreshProcesses -> AdminAccess::processes -> backgroun
 
 ## Rules
 - The window talks to the helper itself, not through the service. Otherwise each program of the user could use the permission.
-- polkit gives the permission to one process: this window. Another program that asks gets its own question.
+- polkit gives the permission to one process: this window, or this `argussweepctl`. Another program that asks gets its own question.
 - After unlocking, other programs of the user can no longer read this window's memory (`PR_SET_DUMPABLE`), also after locking.
 - "Lock" really gives the permission back (`takePermissionBack()`). Hiding the values would not be enough.
 - An answer from before the last lock is dropped (`m_generation`).

@@ -1,5 +1,6 @@
 // The frame of every page: the banner when nothing moves, the title, "Unlock", and the content below.
-// `scrolls`: the content moves as a whole. Otherwise it fills the window, and has a list with a scroll bar of its own.
+// `scrolls`: the content moves as a whole. Otherwise it fills the window, and has a list with a scroll bar of its own; in
+// a window lower than `leastHeight` allows, the page scrolls too, so that the list keeps some rows.
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -13,6 +14,7 @@ ColumnLayout {
     property string subtitle
     property var topics: []        // what this page reads
     property bool scrolls: true
+    property real leastHeight: 0   // of the content of a page that does not scroll as a whole
     default property alias content: column.data
     readonly property alias flickable: view.contentItem   // for tests that look at the whole page
     readonly property real inner: column.width
@@ -53,6 +55,8 @@ ColumnLayout {
             PlainLabel {
                 Layout.fillWidth: true
                 text: root.title
+                wrapMode: Text.Wrap   // in a narrow window on a second line rather than cut
+                maximumLineCount: 2
                 elide: Text.ElideRight
                 font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.9
                 font.weight: Font.Bold
@@ -79,9 +83,10 @@ ColumnLayout {
             id: column
             x: Sizes.unit * 1.25
             width: view.availableWidth - 2 * x
-            height: root.scrolls ? implicitHeight : view.availableHeight - Sizes.unit
+            height: root.scrolls ? implicitHeight : Math.max(root.leastHeight, view.availableHeight - Sizes.unit)
             spacing: root.gap
         }
-        contentHeight: root.scrolls ? column.implicitHeight + Sizes.unit * 1.25 : view.availableHeight
+        // Not from column.height: that follows the view's height, and the view's follows this one.
+        contentHeight: root.scrolls ? column.implicitHeight + Sizes.unit * 1.25 : Math.max(root.leastHeight + Sizes.unit, view.availableHeight)
     }
 }

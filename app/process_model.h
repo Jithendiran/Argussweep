@@ -15,6 +15,8 @@ struct ProcessRow {
     int depth = 0;
     int members = 0;        // processes in the group
     int locked = 0;         // those of them whose drive use Linux does not show
+    int waiting = 0;        // those with no shares and speeds yet
+    bool paused = false;    // one of them is paused
     bool oneUser = true;    // all of its processes belong to the same user
     int closed = 0;         // those whose open devices and connections Linux does not show
     QString app;            // key of the app
@@ -22,6 +24,9 @@ struct ProcessRow {
     client::Process totals; // of one process, or added up for the group
     bool operator==(const ProcessRow &) const = default;
 };
+// The word for Linux's letter of a process's state, such as "Sleeping".
+[[nodiscard]] QString stateWord(const QString &letter);
+
 struct ProcessRowId {
     std::pair<QString, client::ProcessKey> operator()(const ProcessRow &row) const
     {
@@ -53,9 +58,10 @@ class ProcessModel : public SyncedListModel<ProcessRow, ProcessRowId> {
 public:
     enum Role { IsGroupRole = Qt::UserRole, OpenRole, DepthRole, MembersRole, AppRole, NameRole, IconRole, PidRole, StartRole, UserRole,
                 CpuRole, CpuNumberRole, MemoryRole, ReadRole, WriteRole, GpuRole, ThreadsRole, PausedRole, MineRole, FlagsRole, MemoryShareRole,
-                SwapRole, ReadTotalRole, WriteTotalRole, GpuMemoryRole, ReceiveRole, SendRole, ConnectionsRole, OpenFilesRole, NiceRole, PriorityRole, StateRole, MemoryReadRole };
+                SwapRole, ReadTotalRole, WriteTotalRole, GpuMemoryRole, ReceiveRole, SendRole, ConnectionsRole, OpenFilesRole, NiceRole, PriorityRole, StateRole, MemoryReadRole,
+                GpuReservedRole, GpuSharedRole };
     enum Column { ByName, ByPid, ByUser, ByCpu, ByMemory, ByRead, ByWrite, ByGpu, ByThreads,
-                  BySwap, ByReadTotal, ByWriteTotal, ByGpuMemory, ByReceive, BySend, ByConnections, ByOpenFiles, ByPriority, ByState, ByMemoryRead };
+                  BySwap, ByReadTotal, ByWriteTotal, ByGpuMemory, ByReceive, BySend, ByConnections, ByOpenFiles, ByPriority, ByState, ByMemoryRead, ByGpuReserved, ByGpuShared };
     Q_ENUM(Column)
     // The Uses… entries: only the processes that use that part of the computer.
     enum Show { Everything, Mine, WithApps, KernelThreads, UsesSwap, UsesDrives, UsesNetwork, UsesGraphics, UsesNpu, UsesMedia };

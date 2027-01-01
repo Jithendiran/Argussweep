@@ -270,7 +270,7 @@ ARGUSSWEEP_METRIC(ProcessLoginUser, "process.loginuid", "Login user ID", Text, A
 ARGUSSWEEP_METRIC(ProcessSecurityLabel, "process.security_label", "Security profile", Text, Anyone, Process, "attr/current", "AppArmor or SELinux profile that limits this process.")
 ARGUSSWEEP_METRIC(ProcessFaultsMinor, "process.faults.minor", "Minor page faults", Count, Anyone, Process, "stat · minflt", "Times memory was connected without reading a drive.")
 ARGUSSWEEP_METRIC(ProcessFaultsMajor, "process.faults.major", "Major page faults", Count, Anyone, Process, "stat · majflt", "Times the process had to wait for memory to come from a drive.")
-ARGUSSWEEP_METRIC(ProcessOpenFiles, "process.open_files", "Open files", Count, Anyone, Process, "fd/", "Files, connections and devices the process has open.")
+ARGUSSWEEP_METRIC(ProcessOpenFiles, "process.open_files", "All open, any kind", Count, Anyone, Process, "fd/", "Everything it has open: files, connections, devices and pipes.")
 
 // --- one process: /proc/PID/status
 ARGUSSWEEP_METRIC(StatusState, "process.status.State", "State", Text, Anyone, Process, "status", "What the main thread is doing. Sleeping is normal.")

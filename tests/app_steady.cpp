@@ -94,6 +94,11 @@ public:
             return;
         ++pages;
         app.window->resize(width, height);
+        // The desktop gives a window its new size a moment later. A page opened before that is laid out for the old size,
+        // maybe with a scroll bar it will not keep, and its first frame would show a jump that no person sees.
+        const auto sized = [&] { return app.window->contentItem()->width() == width && app.window->contentItem()->height() == height; };
+        if (!QTest::qWaitFor(sized, 5000))
+            return fail(name, u"the window did not get its size"_s);
         const QPointer<QQuickItem> previous = app.page();
         app.open(page, options);
         // The first frame a person sees: a page comes into view once there is something to show.

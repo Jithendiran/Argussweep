@@ -61,4 +61,4 @@ The name is the app's own (`application.name`), else the node's description.
 test with sample data: by hand `tests/accuracy.sh` plays silence with `pw-play` and `paplay` and compares with `pw-dump`.
 
 
-Verified: 6ebdb735bea2
+Verified: 0727f8538f27

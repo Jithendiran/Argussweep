@@ -239,6 +239,11 @@ private Q_SLOTS:
         QCOMPARE(samples[0].readBytes, 4096ULL);
         QCOMPARE(samples[0].writtenBytes, 8192ULL);
         QCOMPARE(samples[0].gpuMemoryBytes, 2ULL * 1024 * 1024 + 100 * 1024);
+        // The two parts, beside the card's own entry: set aside for graphics, and borrowed from RAM.
+        const auto parts = std::ranges::find_if(samples[0].uses, [](const DeviceUse &use) { return use.device.starts_with("gpu-memory:"); });
+        QVERIFY(parts != samples[0].uses.end());
+        QCOMPARE(parts->first, 2.0 * 1024 * 1024);
+        QCOMPARE(parts->second, 100.0 * 1024);
     }
     void connectionsInsideThisComputerAreLeftOut()
     {

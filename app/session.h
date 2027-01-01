@@ -89,6 +89,8 @@ public:
     Q_INVOKABLE [[nodiscard]] QString themedIcon(const QString &preferred, const QString &fallback) const;
     // One reading as text with the user's units; empty when there is no value.
     Q_INVOKABLE [[nodiscard]] QString text(const QString &device, const QString &metric) const;
+    // What a reading means, in a sentence; empty for one that is not known.
+    Q_INVOKABLE [[nodiscard]] QString help(const QString &metric) const { return catalogue().value(metric).help; }
     // One reading as a number; not a number when there is no value.
     Q_INVOKABLE [[nodiscard]] double number(const QString &device, const QString &metric) const;
 

@@ -47,6 +47,12 @@ void countFile(int folder, const char* name, std::vector<DeviceUse>& volumes)
     ++found->count;
 }
 
+// Graphics memory set aside for graphics: AMD calls it "vram", Intel "local" and "stolen". All else is ordinary RAM.
+bool isReservedMemory(std::string_view region)
+{
+    return region.starts_with("vram") || region.starts_with("local") || region.starts_with("stolen");
+}
+
 // The entry of a device in the list of a process; added when it is new.
 DeviceUse& useOf(std::vector<DeviceUse>& uses, const std::string& device)
 {
@@ -384,17 +390,22 @@ void ProcessTable::readGraphics(int proc, const std::string& folder, Tracked& pr
         if (std::ranges::contains(clients, key))
             continue;
         clients.push_back(key);
-        DeviceUse& use = useOf(cards, "gpu:" + card);
+        (void)useOf(cards, "gpu:" + card);  // listed also when the driver says nothing about memory
         // Newer drivers write both names for the same memory.
         const std::string_view memory = text_.contains(kMemoryPrefix) ? kMemoryPrefix : kOlderMemoryPrefix;
         std::string_view rest(text_);
         while (!rest.empty()) {
             std::string_view line = nextLine(rest);
             if (line.starts_with(memory)) {
-                line.remove_prefix(std::min(line.size(), line.find(':') + 1));
+                // "drm-resident-vram: 12 KiB": the word behind the last dash names the part of the memory.
+                const std::size_t end = std::min(line.size(), line.find(':'));
+                const std::string_view region = line.substr(memory.size(), end - memory.size());
+                line.remove_prefix(std::min(line.size(), end + 1));
                 const std::uint64_t bytes = parseGraphicsSize(line);
                 sample.gpuMemoryBytes += bytes;
-                use.second += static_cast<double>(bytes);
+                useOf(cards, "gpu:" + card).second += static_cast<double>(bytes);
+                DeviceUse& parts = useOf(cards, "gpu-memory:" + card);  // taken anew: adding one can move the others
+                (isReservedMemory(region) ? parts.first : parts.second) += static_cast<double>(bytes);
                 continue;
             }
             if (!line.starts_with(kEnginePrefix) || line.starts_with(kCapacityPrefix))

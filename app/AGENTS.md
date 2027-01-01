@@ -12,7 +12,7 @@ and must not move what is on the page. Locking clears them from memory.
 Settings are kept with KConfig in `argussweeprc`; a second copy (`ARGUSSWEEP_INSTANCE`) has a file of its own.
 ## Files
 - `main.cpp`: start: refuses root, makes the source, the session and the window
-- `about.h`: name, version, licence and authors
+- `about.h`: name, version, licence, author and contact address
 - `session`: what all pages share: topics, state, devices, processes
 - `settings`: the user's choices, saved at once
 - `device_models`: devices, readings, one device, one reading: the same four models for every kind of hardware
@@ -24,7 +24,7 @@ Settings are kept with KConfig in `argussweeprc`; a second copy (`ARGUSSWEEP_INS
 - `history`: the last minutes of every number, for the graphs; never saved
 - `list_sync.h`: changes a list with the fewest signals; base of all list models
 - `formatter.h`: numbers as text for QML
-- `app_names`: names and icons of apps, from their menu entries
+- `app_names`: icons of apps; their names and groups come from `client/app_group`
 - `notifier`: messages as notifications of the desktop
 - `desktop_menu`: menus in windows of their own, as the desktop draws them
 - `text_menu`: such a menu for every text field
@@ -42,4 +42,4 @@ Settings are kept with KConfig in `argussweeprc`; a second copy (`ARGUSSWEEP_INS
 ## Traps
 - `KSycoca` finds no menu entry in a test unless `XDG_CONFIG_DIRS` has `menus/applications.menu` before the first question.
 - The bundled icons need the `ColorScheme-Text` style of the others, or they are dark on dark.
-Verified: 2bd7dbe4976f
+Verified: 7440b3258554

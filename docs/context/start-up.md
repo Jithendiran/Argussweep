@@ -16,7 +16,7 @@ everything ends. The way of one value after that is `value-path.md`.
 | `argussweep` | you | you | one for each window | shows; reads nothing from Linux itself |
 | `argussweepd` | you | systemd of your session, because D-Bus asks it to | one for each person logged in | reads Linux for every window and command line |
 | `argussweep-helper` | root | systemd of the computer, because D-Bus asks it to | one for the computer | reads what only root may read; needs the installed package |
-| `argussweepctl` | you | you | one for each command | shows the same readings as text, then ends |
+| `argussweepctl` | you | you | one for each command | shows the same readings as text, then ends; `top` in a terminal stays until `q` |
 
 There can be only one service and one helper, because a bus name has one owner: a second copy cannot take the name and ends.
 None of them starts another process itself. The window does not know where the service's program is; it only knows its bus name.
@@ -73,4 +73,4 @@ Nothing starts at login, and nothing stays after the last client: `backend/insta
 `test_bus`: `endsSoonAfterTheLastClientLeft()`, `comesBackAfterACrash()`, `withoutHelper()`; `app_clicks`: `theAppStartsOnEveryPage()`.
 
 
-Verified: 1da24bc28514
+Verified: 0be6f9eec31c

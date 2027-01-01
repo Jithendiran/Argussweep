@@ -9,7 +9,7 @@ which parts this computer has, and tells the models when something is new. `main
 - `app/session.h`: its class, and what QML can use of it
 - `app/main.cpp`: start: refuses root, makes source, admin access, session and window
 - `app/offline.h`: pages cannot reach the internet
-- `app/about.h`: name, version, licence, authors
+- `app/about.h`: name, version, licence, author and the contact address
 - `app/qml/AboutDialog.qml`: the popup "About" that shows those
 
 ## Call stack
@@ -34,7 +34,7 @@ closed:  the app ends -> nobody asks -> the service and the helper end by themse
 "-status" says "waiting"): an empty page would be a guess. Later it stays Live, so that no note vanishes and nothing moves.
 A table of programs has its own sign for this: `processesKnown` is false until the first list is there.
 
-For QML: `text(device, metric)` and `number(device, metric)` give one value. A binding must also name `Session.revision`, which
+For QML: `text(device, metric)` and `number(device, metric)` give one value, `help(metric)` what it means. A binding must also name `Session.revision`, which
 counts new readings, or it is never evaluated again. A single value on a page is better a `ReadingRef`: `window/models.md`.
 
 ## Rules
@@ -59,4 +59,4 @@ counts new readings, or it is never evaluated again. A single value on a page is
 `app_clicks`: `thePagesCannotReachTheInternet()`, `aHiddenWindowKeepsItsGraphs()`; `app_tour` for each page.
 
 
-Verified: 3895a6379ec6
+Verified: ade8f41ed7d6

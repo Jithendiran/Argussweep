@@ -12,7 +12,7 @@ Each block is one file that shows one kind of content for any hardware. It gets 
 - `app/qml/ReadingsCard.qml`: one such card
 - `app/qml/ReadingsFold.qml`: a group of readings to unfold, in the panels at the side
 - `app/qml/ReadingRows.qml`: the lines of a list of readings
-- `app/qml/ReadingRow.qml`: one line; a click shows what it means and where it comes from
+- `app/qml/ReadingRow.qml`: one line, set in when it is a part of the one above; a click shows what it means and where it comes from
 - `app/qml/ReadingValue.qml`: the value with its rules: private, protected, missing
 - `app/qml/ShareBlock.qml`: one bar divided into parts that add up
 - `app/qml/ThreadsBlock.qml`: many equal parts, each with a small graph
@@ -52,6 +52,11 @@ DevicePage.qml -> Loader CardsBlock.qml -> ReadingsCard.qml -> ReadingListModel 
 - A card lists `metrics` in their order, then every other reading of its `sections`. A new reading therefore appears by itself.
 - Numbers have a place wide enough for the longest one. A new value must not move the one beside it.
 - Text from outside only in `PlainLabel` or `SmallLabel`.
+- A text cut in a table of devices shows whole under the pointer, as plain text.
+- Every column heading says under the pointer what it counts (`ColumnHeader.help`): for a reading the catalogue's words,
+  else `help` in `Hardware.qml`. `app_states` fails on a heading without.
+- In a narrow card the search field of a table stands below its heading.
+- A table that is empty only because nothing is unlocked says so with `locked`; else `empty`.
 - A new block: a file, its name in `app/CMakeLists.txt`, a comment with its fields, a line here. Only for a look no block has.
 
 ## If something is wrong
@@ -68,4 +73,4 @@ DevicePage.qml -> Loader CardsBlock.qml -> ReadingsCard.qml -> ReadingListModel 
 `app_steady`: nothing moves, wraps or is made anew.
 
 
-Verified: 671e60d2163f
+Verified: f4a4735ce003

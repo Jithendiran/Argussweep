@@ -98,6 +98,7 @@ sent per second, and the list of devices it uses.
 | `net:NAME` | bytes received per second | bytes sent per second | connections to other computers |
 | `volume:MAJOR:MINOR` | 0 | 0 | files open on it |
 | `gpu:cardN` | usage in % | graphics memory in bytes | 0 |
+| `gpu-memory:cardN` | of that memory, bytes reserved for graphics | bytes shared from RAM | 0 |
 
 The ids are those of the devices. A drive is used through its volumes: they name the drive as the device they are part of. Linux does
 not count bytes per process and drive; the read and write speeds of a process are totals over all drives.

@@ -28,6 +28,7 @@ Controls.AbstractButton {
 
     property real columnWidth
     property var widths: ({})  // columns the user made wider or narrower
+    property real nameColumn: 0   // the width the user gave the names; 0: what the columns leave
     property list<string> columns
     property list<string> textColumns  // written from the left, like their headings
     property bool chosen: false
@@ -51,7 +52,7 @@ Controls.AbstractButton {
 
     // The text of one column. An app with several processes has no single ID.
     function cellText(column: string): string {
-        return column === "pid" ? (isGroup ? "" : String(pid)) : String(model[column]);
+        return column === "pid" ? (members > 1 ? "" : String(pid)) : String(model[column]);
     }
 
     TapHandler {
@@ -73,46 +74,55 @@ Controls.AbstractButton {
 
     contentItem: RowLayout {
         spacing: 0
-        Kirigami.Icon {
-            visible: root.grouped
-            implicitWidth: Kirigami.Units.iconSizes.small
-            implicitHeight: implicitWidth
-            opacity: root.isGroup ? 0.6 : 0
-            source: "arrow-right"
-            rotation: root.open ? 90 : 0
-            Behavior on rotation { NumberAnimation { duration: Kirigami.Units.shortDuration } }
-        }
-        AppIcon {
-            visible: root.icons
-            opacity: root.depth === 0 ? 1 : 0   // the processes of an app all have its icon: once is enough
-            Layout.leftMargin: root.grouped ? Kirigami.Units.largeSpacing : 0
-            Layout.rightMargin: Kirigami.Units.largeSpacing
-            name: root.iconName
-        }
-        PlainLabel {
-            Layout.leftMargin: root.depth * Kirigami.Units.largeSpacing
-            // As wide as the name, but never so wide that it pushes the columns away.
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
-            Layout.maximumWidth: implicitWidth + 1
-            text: root.paused ? i18nc("name of a paused process", "%1 (paused)", root.name) : root.name
-            elide: Text.ElideRight
-            font.weight: root.isGroup ? Font.Medium : Font.Normal
-        }
-        SmallLabel {
-            Layout.leftMargin: Kirigami.Units.largeSpacing
-            visible: root.isGroup && root.members > 1
-            text: root.members
-            Accessible.name: i18np("%1 process", "%1 processes", root.members)
-        }
-        Item { Layout.fillWidth: true }
-        // Someone may be watching: this must be visible without opening the process.
-        Kirigami.Icon {
-            visible: (root.flags & 16) !== 0
-            implicitWidth: Kirigami.Units.iconSizes.small
-            implicitHeight: implicitWidth
-            source: "camera-on"
-            Accessible.name: i18n("Has a camera open")
+        // The name and its marks.
+        RowLayout {
+            spacing: 0
+            Layout.fillWidth: root.nameColumn === 0
+            Layout.minimumWidth: root.nameColumn > 0 ? root.nameColumn - root.leftPadding : 0
+            Layout.preferredWidth: root.nameColumn > 0 ? root.nameColumn - root.leftPadding : -1
+            Layout.maximumWidth: root.nameColumn > 0 ? root.nameColumn - root.leftPadding : -1
+            clip: true
+            Kirigami.Icon {
+                visible: root.grouped
+                implicitWidth: Kirigami.Units.iconSizes.small
+                implicitHeight: implicitWidth
+                opacity: root.isGroup ? 0.6 : 0
+                source: "arrow-right"
+                rotation: root.open ? 90 : 0
+                Behavior on rotation { NumberAnimation { duration: Kirigami.Units.shortDuration } }
+            }
+            AppIcon {
+                visible: root.icons
+                opacity: root.depth === 0 ? 1 : 0   // the processes of an app all have its icon: once is enough
+                Layout.leftMargin: root.grouped ? Kirigami.Units.largeSpacing : 0
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                name: root.iconName
+            }
+            PlainLabel {
+                Layout.leftMargin: root.depth * Kirigami.Units.largeSpacing
+                // As wide as the name, but never so wide that it pushes the columns away.
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.maximumWidth: implicitWidth + 1
+                text: root.paused ? i18nc("name of a paused process", "%1 (paused)", root.name) : root.name
+                elide: Text.ElideRight
+                font.weight: root.isGroup ? Font.Medium : Font.Normal
+            }
+            SmallLabel {
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                visible: root.isGroup && root.members > 1
+                text: root.members
+                Accessible.name: i18np("%1 process", "%1 processes", root.members)
+            }
+            Item { Layout.fillWidth: true }
+            // Someone may be watching: this must be visible without opening the process.
+            Kirigami.Icon {
+                visible: (root.flags & 16) !== 0
+                implicitWidth: Kirigami.Units.iconSizes.small
+                implicitHeight: implicitWidth
+                source: "camera-on"
+                Accessible.name: i18n("Has a camera open")
+            }
         }
         Repeater {
             model: root.columns
@@ -165,5 +175,6 @@ Controls.AbstractButton {
                 }
             }
         }
+        Item { visible: root.nameColumn > 0; Layout.fillWidth: true }   // what is left over
     }
 }

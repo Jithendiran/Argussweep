@@ -40,5 +40,6 @@ Small pieces
 `run-app-tour.sh` shows the page without a QML error, and `steady` finds nothing that moved, wrapped or was made anew.
 ## Traps
 - Qt 6.8 has no `Array.flatMap`; a new file must be listed in `app/CMakeLists.txt`.
+- A list worked out anew rebuilds every row made from it, even when equal: make it from a text (`ProcessTable.shownNames`).
 - A block that must disappear sets `shown`, not `visible`; `left`, `right` and the like are taken names of an Item.
-Verified: 38258b26eb0d
+Verified: 4b43bab3431e
