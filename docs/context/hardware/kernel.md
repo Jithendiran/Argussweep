@@ -89,4 +89,4 @@ Session::refreshHardware, only while unlocked -> AdminAccess::kernelMemory -> ba
 `test_collectors`: `linuxItself()`, `interruptSources()`, `whichLinuxThisIs()`, `kernelCaches()`.
 
 
-Verified: e544600ae578
+Verified: 6082516be67d

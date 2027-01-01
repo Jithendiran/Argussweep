@@ -16,10 +16,11 @@ Controls.AbstractButton {
     required property string source
     property bool expanded: false
     property alias quiet: reading.quiet
+    property bool part: false  // one of the parts of the line above: set in under it
 
     hoverEnabled: true
-    leftPadding: Kirigami.Units.largeSpacing * 1.5
-    rightPadding: leftPadding
+    leftPadding: Kirigami.Units.largeSpacing * (part ? 3.5 : 1.5)
+    rightPadding: Kirigami.Units.largeSpacing * 1.5
     topPadding: Kirigami.Units.smallSpacing * 1.5
     bottomPadding: topPadding
     onClicked: expanded = !expanded

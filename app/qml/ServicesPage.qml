@@ -11,8 +11,9 @@ Page {
     subtitle: i18n("Programs that run in the background, for the computer or for you.")
     topics: ["services"]
     scrolls: false
+    leastHeight: Sizes.unit * 18
 
-    readonly property real cellWidth: Sizes.unit * 6.5
+    readonly property real cellWidth: Math.min(Sizes.unit * 6.5, Math.max(Sizes.unit * 4.25, inner * 0.27))
     readonly property bool narrow: inner < Sizes.unit * 34   // then the owner has no column of its own
 
     ServiceModel { id: services }
@@ -69,10 +70,10 @@ Page {
                 Layout.fillWidth: true
                 Layout.rightMargin: Sizes.unit
                 spacing: 0
-                SortHeader { text: i18n("Name"); sorts: ServiceModel.ByName; alignLeft: true; Layout.fillWidth: true }
-                SortHeader { text: i18n("State"); sorts: ServiceModel.ByState; alignLeft: true }
-                SortHeader { visible: !root.narrow; text: i18n("Belongs to"); sorts: ServiceModel.ByOwner; alignLeft: true }
-                SortHeader { text: i18n("Memory"); sorts: ServiceModel.ByMemory }
+                SortHeader { text: i18n("Name"); help: i18n("The service, and what it is for."); sorts: ServiceModel.ByName; alignLeft: true; Layout.fillWidth: true }
+                SortHeader { text: i18n("State"); help: i18n("Running, stopped, paused or failed."); sorts: ServiceModel.ByState; alignLeft: true }
+                SortHeader { visible: !root.narrow; text: i18n("Belongs to"); help: i18n("The computer, or only you."); sorts: ServiceModel.ByOwner; alignLeft: true }
+                SortHeader { text: i18n("Memory"); help: i18n("Memory of all its processes, with the files it keeps in memory."); sorts: ServiceModel.ByMemory }
             }
             ListView {
                 id: list

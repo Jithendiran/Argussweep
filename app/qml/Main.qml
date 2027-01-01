@@ -223,6 +223,7 @@ Kirigami.AbstractApplicationWindow {
         property string scope
         property string verb
         readonly property bool stops: verb === "stop"
+        readonly property string called: Session.formatter.plain(name.replace(/\.service$/, ""))   // as the list names it
         // Asks before `what` ("stop" or "restart") is done to a service of `owner` ("system" or "user").
         function ask(service: string, owner: string, what: string): void {
             name = service;
@@ -230,7 +231,7 @@ Kirigami.AbstractApplicationWindow {
             verb = what;
             open();
         }
-        title: stops ? i18n("Stop %1?", Session.formatter.plain(name)) : i18n("Restart %1?", Session.formatter.plain(name))
+        title: stops ? i18n("Stop %1?", called) : i18n("Restart %1?", called)
         subtitle: stops ? i18n("Programs that need this service may stop working. Stopping parts of the desktop can sign you out.")
                         : i18n("Programs that use this service may be interrupted while it restarts.")
         standardButtons: Kirigami.Dialog.Cancel

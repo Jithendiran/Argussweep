@@ -1,6 +1,7 @@
 #include "process_inspector.h"
 
 #include "process_actions.h"
+#include "process_model.h"
 
 #include <KLocalizedString>
 
@@ -20,7 +21,9 @@ struct Placed {
 };
 constexpr Placed kPlaced[] = {
     {u"process.status.State", AtAGlance}, {u"process.start", AtAGlance}, {u"process.cpu_time", AtAGlance}, {u"process.memory.Pss", AtAGlance},
-    {u"process.status.VmRSS", AtAGlance}, {u"process.status.Threads", AtAGlance}, {u"process.open_files", AtAGlance}, {u"process.exe", AtAGlance},
+    {u"process.status.VmRSS", AtAGlance}, {u"process.gpu.memory", AtAGlance}, {u"process.gpu.reserved", AtAGlance},
+    {u"process.gpu.shared", AtAGlance}, {u"process.status.Threads", AtAGlance}, {u"process.files_on_drives", AtAGlance},
+    {u"process.open_files", AtAGlance}, {u"process.exe", AtAGlance},
     {u"process.command", AtAGlance}, {u"process.cwd", AtAGlance},
     {u"process.nice", Processor}, {u"process.status.Cpus_allowed_list", Processor}, {u"process.wchan", Processor},
     {u"process.faults.minor", Memory}, {u"process.faults.major", Memory}, {u"process.oom_score", Memory}, {u"process.status.Mems_allowed_list", Memory},
@@ -61,6 +64,40 @@ QString sectionTitle(Section section)
     return {};
 }
 
+// The order on the panel.
+void arrange(QList<ReadingRow> &rows)
+{
+    std::ranges::stable_sort(rows, {}, [](const ReadingRow &row) { return std::pair(sectionOf(row.info.id), placeOf(row.info.id)); });
+}
+
+// The rows made from the table's list alone: the service's details do not have them.
+constexpr QStringView kListedOnly[] = {u"process.gpu.memory", u"process.gpu.reserved", u"process.gpu.shared", u"process.files_on_drives"};
+
+// Those rows for one process; a value that Linux hides is locked, not 0.
+QList<ReadingRow> listedRows(const client::Process &process)
+{
+    QList<ReadingRow> out;
+    const auto row = [&](const QString &id, const QString &label, const QString &unit, const QString &help, double value,
+                         client::ReadingStatus status = client::ReadingStatus::Ok) {
+        out.append({{id, status, value}, {id, label, unit, {}, {}, u"fd/"_s, help}});
+    };
+    if ((process.flags & client::UsesGpu) != 0) {
+        row(u"process.gpu.memory"_s, i18n("Graphics memory"), u"bytes"_s, i18n("Reserved and shared graphics memory together."),
+            double(process.gpuMemory));
+        if (process.gpuSplit) {
+            row(u"process.gpu.reserved"_s, i18n("Reserved for graphics"), u"bytes"_s, i18n("Memory set aside for graphics only."),
+                double(process.gpuReserved));
+            row(u"process.gpu.shared"_s, i18n("Shared from RAM"), u"bytes"_s, i18n("Ordinary RAM that graphics borrows."),
+                double(process.gpuShared));
+        }
+    }
+    if ((process.flags & client::KernelThread) == 0)
+        row(u"process.files_on_drives"_s, i18n("Files on drives"), u"count"_s,
+            i18n("Files it has open on your drives. Connections and devices are not counted."), double(process.openFiles),
+            (process.flags & client::DevicesDenied) != 0 ? client::ReadingStatus::NeedsAdmin : client::ReadingStatus::Ok);
+    return out;
+}
+
 }  // namespace
 
 QVariant TextTableModel::data(const QModelIndex &index, int role) const
@@ -84,6 +121,13 @@ ProcessInspector::ProcessInspector(QObject *parent) : SyncedListModel(parent)
     connect(Session::instance().admin(), &client::AdminAccess::unlockedChanged, this, [this] {
         clearSecrets();
         refresh();
+    });
+    connect(&Session::instance(), &Session::processesChanged, this, [this] {
+        if (rows().isEmpty())
+            return;  // the first answer is not there yet
+        QList<ReadingRow> now = rows();
+        takeFromList(now);
+        sync(std::move(now));
     });
 }
 
@@ -174,6 +218,10 @@ void ProcessInspector::refresh()
             m_needsAdmin = false;
             m_waiting = false;
             m_table = *answer;
+            if (m_list == u"limits")
+                for (QStringList &row : m_table.rows)
+                    for (QString &cell : row)
+                        cell = client::formatLimit(cell, Session::instance().settings()->units());
             m_rows.show(m_table.rows);
             Q_EMIT listChanged();
         });
@@ -200,11 +248,44 @@ void ProcessInspector::showDetails(const QList<client::Reading> &readings)
         locked = locked || reading.status == client::ReadingStatus::NeedsAdmin;
         wanted.append({reading, *info});
     }
-    std::ranges::stable_sort(wanted, {}, [](const ReadingRow &row) { return std::pair(sectionOf(row.info.id), placeOf(row.info.id)); });
+    arrange(wanted);
+    takeFromList(wanted);
     sync(std::move(wanted));
     m_needsAdmin = locked;
     m_waiting = false;
     Q_EMIT listChanged();
+}
+
+void ProcessInspector::takeFromList(QList<ReadingRow> &readings) const
+{
+    const QList<client::Process> &all = Session::instance().processes();
+    const auto listed = std::ranges::find(all, m_key, &client::Process::key);
+    if (listed == all.cend())
+        return;  // it has ended: what was read last stays
+    const bool driveShown = (listed->flags & client::IoDenied) == 0;
+    for (ReadingRow &row : readings) {
+        if (row.reading.status != client::ReadingStatus::Ok)
+            continue;  // locked stays locked
+        const QString &id = row.info.id;
+        QVariant &value = row.reading.value;
+        if (id == u"process.status.State")
+            value = stateWord(listed->state);
+        else if (id == u"process.status.Threads")
+            value = double(listed->threads);
+        else if (id == u"process.status.VmRSS")
+            value = double(listed->memory);
+        else if (id == u"process.status.VmSwap")
+            value = double(listed->swap);
+        else if (id == u"process.nice")
+            value = double(listed->nice);
+        else if (id == u"process.io.read_bytes" && driveShown)
+            value = double(listed->readTotal);
+        else if (id == u"process.io.write_bytes" && driveShown)
+            value = double(listed->writeTotal);
+    }
+    readings.removeIf([](const ReadingRow &row) { return std::ranges::contains(kListedOnly, QStringView(row.info.id)); });
+    readings += listedRows(*listed);
+    arrange(readings);
 }
 
 QVariant ProcessInspector::data(const QModelIndex &index, int role) const

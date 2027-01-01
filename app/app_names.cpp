@@ -1,11 +1,7 @@
 #include "app_names.h"
 
-#include <KLocalizedString>
-#include <KService>
 #include <QFileInfo>
 #include <QIcon>
-#include <pwd.h>
-#include <vector>
 
 using namespace Qt::StringLiterals;
 
@@ -16,52 +12,29 @@ namespace {
 const QString kKernelGlyph = u"glyph:kernel"_s, kServicesGlyph = u"glyph:services"_s, kProgramGlyph = u"glyph:program"_s;
 constexpr qsizetype kMaxCachedNames = 1024;
 
-// The icon of a menu entry: a name in the icon theme, or a file.
-QString iconOf(const KService &entry)
+// The icon of a group: its own drawing, or a name in the icon theme or a file, as the menu entry says.
+QString iconOf(const client::AppGroup &group)
 {
-    const QString icon = entry.icon();
-    return QFileInfo::exists(icon) || QIcon::hasThemeIcon(icon) ? icon : kProgramGlyph;
+    if (group.key == client::kKernelApp)
+        return kKernelGlyph;
+    if (group.key == client::kServicesApp)
+        return kServicesGlyph;
+    const QString &icon = group.menuIcon;
+    return !icon.isEmpty() && (QFileInfo::exists(icon) || QIcon::hasThemeIcon(icon)) ? icon : kProgramGlyph;
 }
 
 }  // namespace
 
 const AppName &AppNames::find(const QString &app, bool kernelThread)
 {
-    const QString key = kernelThread ? kKernelApp : app.startsWith(u"unit:") ? u"unit:"_s : app;
-    auto known = m_known.find(key);
+    const client::AppGroup &group = m_groups.find(app, kernelThread);
+    auto known = m_known.find(group.key);
     if (known == m_known.end()) {
         if (m_known.size() >= kMaxCachedNames)
             m_known.clear();
-        known = m_known.insert(key, kernelThread ? AppName{key, i18n("Linux kernel"), kKernelGlyph, true} : lookUp(key));
+        known = m_known.insert(group.key, {group.key, group.name, iconOf(group), group.collection});
     }
     return *known;
-}
-
-AppName AppNames::lookUp(const QString &app)
-{
-    if (app.startsWith(u"unit:"))
-        return {u"services"_s, i18n("Background services"), kServicesGlyph, true};
-    if (app.isEmpty())
-        return {u"other"_s, i18n("Other processes"), kProgramGlyph, true};
-    KService::Ptr entry = KService::serviceByDesktopName(app);
-    if (!entry)
-        entry = KService::serviceByDesktopName(app.toLower());
-    if (entry)
-        return {app, entry->name(), iconOf(*entry), false};
-    return {app, app, kProgramGlyph, false};
-}
-
-QString userName(quint32 id)
-{
-    static QHash<quint32, QString> known;
-    if (const auto found = known.constFind(id); found != known.cend())
-        return *found;
-    if (known.size() >= kMaxCachedNames)
-        known.clear();
-    std::vector<char> buffer(16 * 1024);
-    passwd entry{}, *result = nullptr;
-    const bool found = getpwuid_r(id, &entry, buffer.data(), buffer.size(), &result) == 0 && result != nullptr;
-    return *known.insert(id, found ? QString::fromLocal8Bit(entry.pw_name) : QString::number(id));
 }
 
 }  // namespace argussweep::app

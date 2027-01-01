@@ -17,11 +17,14 @@ class History : public QObject {
     Q_OBJECT
     QML_ELEMENT
     QML_UNCREATABLE("Use Session.history")
+    // The moment the ages of samples() are counted from, in milliseconds: for graphs that move between readings.
+    Q_PROPERTY(double now READ now NOTIFY changed)
 public:
     // Keeps as many seconds as the user chose: older numbers are let go, so that they take no memory.
     History(const client::MonitorSource &source, const Settings &settings, QObject *parent = nullptr);
     // Oldest first. Each point holds the sample's age in milliseconds and its measured value.
     Q_INVOKABLE [[nodiscard]] QList<QPointF> samples(const QString &device, const QString &metric, int seconds) const;
+    [[nodiscard]] double now() const { return double(m_now); }
     // The processor's power comes from the administrator helper, not from the source. nullptr: there is none now.
     void recordPackagePower(const client::Reading *reading);
 

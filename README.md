@@ -11,6 +11,7 @@ A system monitor for the KDE desktop: what your computer is doing right now, in 
 - **Connected devices:** everything plugged in or built in
 - **Services** of systemd: see, start, stop, restart
 - **Protected details** (other users' and root's processes) after a password, inside the app. Never start it with `sudo`
+- **In a terminal:** `argussweepctl top` shows the same pages live, also over SSH
 
 What it does not do:
 
@@ -20,7 +21,8 @@ What it does not do:
 
 Colours, fonts and icons follow your desktop.
 
-Version 1.0.0 is the first release. What changes from version to version: [CHANGELOG.md](CHANGELOG.md).
+Each version with its Debian package is on the [releases page](https://github.com/Jithendiran/Argussweep/releases). What
+changes from version to version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Screenshots
 
@@ -87,9 +89,17 @@ tested on real hardware. See [hardware coverage and remaining gaps](docs/HARDWAR
 
 ## Command line
 
+`argussweepctl top` shows the computer live in a terminal, with the same pages as the window: graphs, apps and processes with
+their details, and actions on them. `?` lists the keys, `c` chooses the columns, `q` exits. It uses the units chosen in the
+window. Without a desktop, such as over SSH, it cannot ask for the password of "Unlock".
+
+![The live view in a terminal: processor, memory, graphics, network and drive, and the apps that use them most](docs/screenshots/terminal.png)
+
+![The live view's apps page, with one app opened into its processes and its details at the side](docs/screenshots/terminal-apps.png)
+
 ```sh
 argussweepctl devices cpu memory                # the readings of these parts
-argussweepctl top                               # the busiest processes
+argussweepctl top                               # the live view; piped: the busiest processes, once
 argussweepctl process PID files                 # one list of a process: threads, files, connections, environment, limits
 argussweepctl --help                            # everything else
 ```

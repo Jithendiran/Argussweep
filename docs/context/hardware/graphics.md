@@ -20,7 +20,7 @@ Topics asked for: `gpu` and `processes`. The sidebar has the page only when ther
 | Graph "Shared memory in use" (bytes) | `gpu.shared.used`, of `gpu.shared.total` | normal memory the card borrows (GTT) |
 | Card "Operating configuration" | driver, module, `gpu.frequency`, `link.speed`, voltages | "PCIe 4.0 x16, 31.5 GB/s" |
 | Card "Graphics hardware" | section hardware, such as `gpu.vbios` and `link.speed.max` | |
-| Table "Apps using this graphics device" | per process | `byDevice`: only programs that use the chosen card. Last line: "All" `gpu.usage`, and reserved + shared memory in use. No bandwidth: AMD's table `gpu_metrics` (version 2.1) and `fdinfo` have none, and the memory controller's counters are wrong in ordinary use (`processes/memory-reads.md`) |
+| Table "Apps using this graphics device" | per process | `byDevice`: only programs that use the chosen card. Graphics memory per program in three columns, "Reserved", "Shared" and "Total". Last line: "All" `gpu.usage`, `gpu.vram.used`, `gpu.shared.used` and their sum. No bandwidth: AMD's table `gpu_metrics` (version 2.1) and `fdinfo` have none, and the memory controller's counters are wrong in ordinary use (`processes/memory-reads.md`) |
 
 ## Call stack
 ```
@@ -46,6 +46,10 @@ All below `/sys/class/drm/cardN/device`.
 | `link.speed`, `link.speed.max` | the same files and `max_link_*` | `connected-devices.md`, "Connection speeds". Linux does not count the data moving over it |
 | `gpu.vbios` | `vbios_version` | text |
 
+A program's two parts come from the names in `fdinfo`: "vram" (AMD), "local" and "stolen" (Intel) are reserved, all else
+("gtt", "system") is shared: `isReservedMemory()` in `core/process/table.cpp`. The parts of all programs need not add up to
+the card's: memory that programs share counts for each.
+
 ## Rules
 - Before any other file, look at `power/runtime_status`: reading a sleeping card wakes it.
 - A driver without a file gives "Not reported". Never fill in 0.
@@ -64,4 +68,4 @@ All below `/sys/class/drm/cardN/device`.
 `test_processes`: `graphicsUse()`.
 
 
-Verified: 607e8749d920
+Verified: f72d50758191

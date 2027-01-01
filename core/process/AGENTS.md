@@ -22,4 +22,4 @@ costly things (open files, sockets) are looked through every few scans.
 ## Traps
 - The program chooses its name, brackets included: /proc/ID/stat is read from the last bracket.
 - Priority and processor threads have no pidfd call: the start time is compared right before, a tiny gap stays.
-Verified: 1190f2c7b049
+Verified: beea514e2798

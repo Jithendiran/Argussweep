@@ -1,13 +1,22 @@
 // argussweepctl: the readings in a terminal. For scripts, and for finding out which side of a fault is wrong.
+// `top` in a terminal is the live view; piped to a file or a program it prints once.
+#include "cli/live.h"
+#include "cli/terminal.h"
 #include "client/dbus_calls.h"
 #include "client/dbus_source.h"
 #include "client/format.h"
+#include "client/unit_settings.h"
 #include "product.h"
 
+#include <KConfigGroup>
+#include <KSharedConfig>
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QTextStream>
 #include <algorithm>
+#include <array>
+#include <cstdio>
+#include <unistd.h>
 
 using namespace Qt::StringLiterals;
 using namespace argussweep::client;
@@ -32,6 +41,15 @@ int fail(const QString &text)
     return EXIT_FAILURE;
 }
 
+// Sends what was written on its way. A full disk must not pass for success: a script would take a cut answer for a whole one.
+int written()
+{
+    out().flush();
+    if (out().status() == QTextStream::Ok && std::fflush(stdout) == 0 && std::ferror(stdout) == 0)
+        return EXIT_SUCCESS;
+    return fail(u"Could not write the output."_s);
+}
+
 // For scripts: the exact number or text, in the base units of the service.
 QString rawValue(const QVariant &value)
 {
@@ -47,13 +65,30 @@ QString rawUses(const QList<DeviceUse> &uses)
     return parts.join(u';');
 }
 
+// The settings file of the window. A second copy for development has one of its own: cmake/Product.cmake.
+KSharedConfig::Ptr settingsFile()
+{
+    const QString name = QString::fromLatin1(argussweep::product::kConfigName);
+    return KSharedConfig::openConfig(name.isEmpty() ? u"argussweeprc"_s : name);
+}
+
+// The units the person chose in the window. What is written for people uses them; `--raw` never does.
+const UnitChoices &chosenUnits()
+{
+    static const UnitChoices units = unitChoices(readUnitSettings(settingsFile()->group(u"General"_s)));
+    return units;
+}
+
 // One line for each reading: its label, and its value or why there is none.
 void printReadings(const QList<Reading> &readings, const Catalogue &catalogue)
 {
+    qsizetype name = 36;  // the longest names are longer than this
+    for (const Reading &reading : readings)
+        name = std::max(name, reading.id.size() + 1);
     for (const Reading &reading : readings) {
         const MetricInfo info = catalogue.value(reading.id);
-        const QString value = info.access == u"private" && reading.status == ReadingStatus::Ok ? u"(hidden, use --private)"_s : formatReading(reading, info);
-        out() << "    " << reading.id.leftJustified(36) << value << '\n';
+        const QString value = info.access == u"private" && reading.status == ReadingStatus::Ok ? u"(hidden, use --private)"_s : formatReading(reading, info, chosenUnits());
+        out() << "    " << reading.id.leftJustified(name) << (value.isEmpty() ? u"-"_s : value) << '\n';
     }
 }
 
@@ -74,8 +109,23 @@ QString argumentFault(const QStringList &arguments, const QStringList &topics)
         arguments.at(1).toUInt(&isNumber);
         if (!isNumber)
             return u"\"%1\" is not a process number."_s.arg(arguments.at(1));
+        const QStringList lists{u"threads"_s, u"files"_s, u"connections"_s, u"environment"_s, u"limits"_s};
+        if (arguments.size() > 2 && !lists.contains(arguments.at(2)))
+            return u"There is no list \"%1\". Lists: %2"_s.arg(arguments.at(2), lists.join(u' '));
     }
     return {};
+}
+
+// What was asked for and does nothing is said, and the command is still done: a script may rely on it.
+void sayWhatIsNotUsed(const QStringList &arguments, bool raw)
+{
+    const QString command = arguments.value(0);
+    const qsizetype most = command == u"devices" ? arguments.size() : command == u"process" ? 3 : 1;
+    QTextStream err(stderr);
+    for (const QString &argument : arguments.mid(most))
+        err << u"\"%1\" is not used by \"%2\"; it is ignored."_s.arg(argument, command) << Qt::endl;
+    if (raw && command != u"devices" && command != u"top")
+        err << u"--raw is only for \"devices\" and \"top\"; it is ignored."_s << Qt::endl;
 }
 
 class Command : public QObject {
@@ -96,8 +146,11 @@ public:
             m_source.want({u"cpu"_s}, kIntervalMs);
         else
             return false;
-        connect(&m_source, &MonitorSource::devicesChanged, this, [this, name] {
-            if (++m_samples == kNeededSamples)
+        // `top` and `process` ask for a device topic too (memory-reads): only the answers about processes count for them,
+        // or one reading would be taken for two.
+        const bool ofProcesses = name == u"top" || name == u"process";
+        connect(&m_source, &MonitorSource::devicesChanged, this, [this, name, ofProcesses] {
+            if (!ofProcesses && ++m_samples == kNeededSamples)
                 name == u"metrics" ? printCatalogue() : printDevices();
         });
         connect(&m_source, &MonitorSource::processesChanged, this, [this, name] {
@@ -116,11 +169,7 @@ private:
                 info.access.clear();
         return all;
     }
-    static void finish()
-    {
-        out().flush();
-        QCoreApplication::quit();
-    }
+    static void finish() { QCoreApplication::exit(written()); }
     // One line for each reading: device, kind, name, reading, status, value.
     void printRawDevices() const
     {
@@ -149,6 +198,8 @@ private:
     {
         if (m_raw)
             return printRawDevices();
+        if (m_source.devices().isEmpty())
+            QTextStream(stderr) << u"This computer reports no such device."_s << Qt::endl;
         for (const Device &device : m_source.devices()) {
             out() << device.kind << "  " << device.name << "  [" << device.id << "]\n";
             printReadings(device.readings, catalogue());
@@ -170,15 +221,31 @@ private:
         constexpr int kRows = 20;
         QList<Process> all = m_source.processes();
         std::ranges::sort(all, std::greater{}, &Process::cpu);
-        out() << all.size() << " processes\n    PID    CPU  GPU     MEMORY       READ      WRITE   DOWNLOAD     UPLOAD  NAME (APP)\n";
+        out() << all.size() << " processes\n";
+        // The titles and then the rows. A column is as wide as it usually needs, and wider when a figure asks for it.
+        constexpr std::size_t kColumns = 8;
+        std::array<qsizetype, kColumns> widths{7, 7, 6, 11, 11, 11, 11, 11};
+        QList<std::array<QString, kColumns>> table{{u"PID"_s, u"CPU"_s, u"GPU"_s, u"MEMORY"_s, u"READ"_s, u"WRITE"_s, u"DOWNLOAD"_s, u"UPLOAD"_s}};
+        QStringList names{u"NAME (APP)"_s};
         for (const Process &p : all.first(std::min<qsizetype>(kRows, all.size()))) {
-            const auto hidden = [&](ProcessFlag flag, const QString &value) { return (p.flags & flag) != 0 ? u"admin"_s : value; };
-            out() << QString::number(p.key.pid).rightJustified(7) << formatNumber(u"percent", p.cpu).rightJustified(7)
-                  << formatNumber(u"percent", p.gpu).rightJustified(6) << formatNumber(u"bytes", double(p.memory)).rightJustified(11)
-                  << hidden(IoDenied, formatNumber(u"bytes/s", p.read)).rightJustified(11)
-                  << hidden(IoDenied, formatNumber(u"bytes/s", p.write)).rightJustified(11)
-                  << hidden(DevicesDenied, formatNumber(u"net-bytes/s", p.receive)).rightJustified(11)
-                  << hidden(DevicesDenied, formatNumber(u"net-bytes/s", p.send)).rightJustified(11) << "  " << p.name << " (" << p.app << ")\n";
+            // A process that started since the last reading has no shares or speeds yet: a dash, never 0.
+            const auto measured = [&](const QString &value) { return (p.flags & RatesWaiting) != 0 ? u"-"_s : value; };
+            const auto hidden = [&](ProcessFlag flag, const QString &value) { return (p.flags & flag) != 0 ? u"admin"_s : measured(value); };
+            table.append({QString::number(p.key.pid), measured(formatNumber(u"percent", p.cpu, chosenUnits())),
+                          hidden(DevicesDenied, formatNumber(u"percent", p.gpu, chosenUnits())), formatNumber(u"bytes", double(p.memory), chosenUnits()),
+                          hidden(IoDenied, formatNumber(u"bytes/s", p.read, chosenUnits())),
+                          hidden(IoDenied, formatNumber(u"bytes/s", p.write, chosenUnits())),
+                          hidden(DevicesDenied, formatNumber(u"net-bytes/s", p.receive, chosenUnits())),
+                          hidden(DevicesDenied, formatNumber(u"net-bytes/s", p.send, chosenUnits()))});
+            names.append(u"%1 (%2)"_s.arg(p.name, p.app));
+        }
+        for (const auto &row : std::as_const(table))
+            for (std::size_t i = 0; i < kColumns; ++i)
+                widths[i] = std::max(widths[i], row[i].size() + 1);
+        for (qsizetype line = 0; line < table.size(); ++line) {
+            for (std::size_t i = 0; i < kColumns; ++i)
+                out() << table[line][i].rightJustified(widths[i]);
+            out() << "  " << names[line] << '\n';
         }
         finish();
     }
@@ -191,12 +258,19 @@ private:
         if (const QString list = m_arguments.value(2); !list.isEmpty()) {
             if (list == u"environment" && !m_private)
                 return QCoreApplication::exit(fail(u"Launch settings can contain passwords. Add --private to show them."_s));
-            return m_source.list(this, found->key, list, [](const auto &table) {
+            return m_source.list(this, found->key, list, [list, raw = m_raw](const auto &table) {
                 if (!table)
-                    return QCoreApplication::exit(fail(u"This list could not be read."_s));
+                    return QCoreApplication::exit(fail(table.error() == SourceError::NeedsAdmin
+                                                           ? u"Only the administrator may see this of another user's process. "
+                                                             "In \"top\", U unlocks it."_s
+                                                           : u"This list could not be read."_s));
                 out() << table->columns.join(u" | "_s) << '\n';
-                for (const QStringList &row : table->rows)
+                for (QStringList row : table->rows) {
+                    if (list == u"limits" && !raw)
+                        for (QString &cell : row)
+                            cell = formatLimit(cell, chosenUnits());
                     out() << row.join(u" | "_s) << '\n';
+                }
                 finish();
             });
         }
@@ -221,9 +295,14 @@ int printDiagnostics(const QDBusConnection &bus)
     const QString service = QString::fromLatin1(argussweep::product::kServiceName);
     const QDBusMessage reply = bus.call(
         QDBusMessage::createMethodCall(service, QString::fromLatin1(argussweep::product::kServicePath), service, u"GetDiagnostics"_s));
-    if (reply.type() == QDBusMessage::ErrorMessage)
-        return fail(reply.errorMessage());
-    out() << "memory   " << formatNumber(u"bytes", reply.arguments().value(0).toDouble()) << "\nclients  " << reply.arguments().value(1).toUInt()
+    if (reply.type() == QDBusMessage::ErrorMessage) {
+        // Not there, or no bus to ask on: said as the other commands say it.
+        const auto error = QDBusError(reply).type();
+        const bool unanswered = error == QDBusError::ServiceUnknown || error == QDBusError::NoReply || error == QDBusError::Disconnected
+                                || error == QDBusError::NoServer || error == QDBusError::TimedOut;
+        return fail(unanswered ? u"No answer from the monitor service."_s : reply.errorMessage());
+    }
+    out() << "memory   " << formatNumber(u"bytes", reply.arguments().value(0).toDouble(), chosenUnits()) << "\nclients  " << reply.arguments().value(1).toUInt()
           << "\nevery    " << reply.arguments().value(2).toUInt() << " ms\n\nTOPIC        SAMPLES   LAST ms   LONGEST ms\n";
     const auto timings = reply.arguments().value(3).value<QDBusArgument>();
     timings.beginArray();
@@ -238,8 +317,70 @@ int printDiagnostics(const QDBusConnection &bus)
               << QString::number(longest, 'f', 2).rightJustified(13) << '\n';
     }
     timings.endArray();
-    out().flush();
-    return EXIT_SUCCESS;
+    return written();
+}
+
+// The columns of the live view are kept in the settings file of the window, in a group of their own.
+const QString kViewGroup = u"Terminal"_s, kViewWidths = u"ColumnWidths"_s;
+
+// What was kept; the view drops what makes no sense.
+argussweep::cli::TableLayout readLayout(const KConfigGroup &group)
+{
+    argussweep::cli::TableLayout layout{group.readEntry("Columns", QStringList()), {}};
+    const KConfigGroup widths = group.group(kViewWidths);
+    for (const QString &column : widths.keyList())
+        layout.widths.insert(column, widths.readEntry(column, 0));
+    return layout;
+}
+
+// Keeps it; written only when the person changes something.
+void writeLayout(KConfigGroup group, const argussweep::cli::TableLayout &layout)
+{
+    if (layout.columns.isEmpty())
+        group.deleteEntry("Columns");
+    else
+        group.writeEntry("Columns", layout.columns);
+    KConfigGroup widths = group.group(kViewWidths);
+    widths.deleteGroup();
+    for (auto width = layout.widths.cbegin(); width != layout.widths.cend(); ++width)
+        widths.writeEntry(width.key(), width.value());
+    group.sync();
+}
+
+// The live view, until the person ends it.
+int runLive(const QDBusConnection &bus)
+{
+    DBusSource source(bus);
+    AdminAccess admin(QDBusConnection::systemBus());
+    argussweep::cli::LiveView view(source, &admin);
+    const KSharedConfig::Ptr config = settingsFile();
+    view.setUnits(chosenUnits());
+    view.setTableLayout(readLayout(config->group(kViewGroup)));
+    QObject::connect(&view, &argussweep::cli::LiveView::layoutChanged, &view,
+                     [&] { writeLayout(config->group(kViewGroup), view.tableLayout()); });
+    argussweep::cli::Terminal terminal;
+    if (!terminal.open())
+        return fail(u"This terminal cannot be used."_s);
+    // Several changes at the same moment are drawn once.
+    QTimer redraw;
+    redraw.setSingleShot(true);
+    redraw.setInterval(0);
+    QObject::connect(&redraw, &QTimer::timeout, &view, [&] {
+        const auto [width, height] = terminal.size();
+        terminal.draw(view.frame(width, height));
+    });
+    const auto later = [&redraw] { redraw.start(); };
+    QObject::connect(&view, &argussweep::cli::LiveView::changed, &redraw, later);
+    QObject::connect(&terminal, &argussweep::cli::Terminal::resized, &redraw, later);
+    QObject::connect(&terminal, &argussweep::cli::Terminal::pressed, &view, &argussweep::cli::LiveView::press);
+    QObject::connect(&terminal, &argussweep::cli::Terminal::closed, qApp, &QCoreApplication::quit);
+    QObject::connect(&view, &argussweep::cli::LiveView::quit, qApp, &QCoreApplication::quit, Qt::QueuedConnection);
+    view.start();
+    redraw.start();
+    const int code = QCoreApplication::exec();
+    if (admin.unlocked())
+        admin.lock();  // the permission is given back with the view
+    return code;
 }
 
 }  // namespace
@@ -258,7 +399,7 @@ int main(int argc, char **argv)
     topics.removeOne(u"memory-reads"_s);
     options.setApplicationDescription(u"Shows the readings of the monitor service.\n\n"
                                       "  devices TOPIC...     %1\n"
-                                      "  top                  the busiest processes\n"
+                                      "  top                  live view of the computer (keys: ?); piped: the busiest processes, once\n"
                                       "  process PID [LIST]   details, or one list: threads files connections environment limits\n"
                                       "  metrics              every reading with its unit\n"
                                       "  diagnostics          how long each topic takes to read"_s.arg(topics.join(u' ')));
@@ -271,12 +412,21 @@ int main(int argc, char **argv)
     if (const QString fault = argumentFault(options.positionalArguments(), topics); !fault.isEmpty())
         return fail(fault);
 
+    const QString command = options.positionalArguments().value(0);
+    if (!command.isEmpty() && !QStringList{u"devices"_s, u"top"_s, u"process"_s, u"metrics"_s, u"diagnostics"_s}.contains(command)) {
+        fail(u"There is no command \"%1\"."_s.arg(command));
+        options.showHelp(EXIT_FAILURE);
+    }
+    sayWhatIsNotUsed(options.positionalArguments(), options.isSet(u"raw"_s));
+
     const QDBusConnection bus = QDBusConnection::sessionBus();
     if (options.positionalArguments().value(0) == u"diagnostics")
         return printDiagnostics(bus);
+    if (options.positionalArguments().value(0) == u"top" && !options.isSet(u"raw"_s) && ::isatty(STDIN_FILENO) != 0 && ::isatty(STDOUT_FILENO) != 0)
+        return runLive(bus);
     DBusSource source(bus);
-    Command command(source, options);
-    if (!command.start())
+    Command asked(source, options);
+    if (!asked.start())
         options.showHelp(EXIT_FAILURE);
     return QCoreApplication::exec();
 }

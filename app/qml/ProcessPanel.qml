@@ -81,7 +81,7 @@ InspectorFrame {
         Layout.bottomMargin: Kirigami.Units.largeSpacing
         spacing: Kirigami.Units.smallSpacing
         Tab { text: i18n("Details"); name: "" }
-        Tab { text: i18n("Files"); name: "files" }
+        Tab { text: i18nc("files, connections and devices a process has open", "All open"); name: "files" }
         Tab { text: i18nc("the network connections of a process", "Network"); name: "connections" }
         Tab { text: i18n("Threads"); name: "threads" }
         Tab { text: i18n("Limits"); name: "limits" }
@@ -133,8 +133,10 @@ InspectorFrame {
                     }
                 }
                 delegate: ReadingRow {
+                    required property string metric
                     width: ListView.view.width
                     quiet: true
+                    part: metric === "process.gpu.reserved" || metric === "process.gpu.shared"
                     readonly property bool closed: root.isClosed(ListView.section)
                     visible: !closed
                     height: closed ? 0 : implicitHeight

@@ -12,8 +12,7 @@ inline KAboutData applicationAboutData()
                      QString::fromLatin1(product::kSummary), KAboutLicense::GPL_V3);
     about.setLicense(KAboutLicense::GPL_V3, KAboutLicense::OrLaterVersions);
     about.setOrganizationDomain("jithendiran.github.io");
-    about.setHomepage(QStringLiteral("https://github.com/Jithendiran/Argussweep"));
-    about.addAuthor(QStringLiteral("Jithendiran"));
+    about.addAuthor(QStringLiteral("Jithendiran"), QString(), QStringLiteral("jidesh0410@gmail.com"));
     about.setBugAddress("https://github.com/Jithendiran/Argussweep/issues");  // else "Report a Bug" leads to KDE
     about.setDesktopFileName(QString::fromLatin1(product::kAppId));
     return about;

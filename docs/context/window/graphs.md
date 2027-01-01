@@ -20,14 +20,15 @@ MonitorSource::devicesChanged -> History::record -> History::append for every nu
 what is read for them         -> Session::applyTopics: all hardware, always
 the helper's cpu.power        -> Session::refreshHardware -> History::recordPackagePower
 Hardware.qml {type: "ChartsBlock", charts: [...]} -> ChartsBlock.qml -> ChartCard.qml -> Graph.qml
-Graph.refresh() -> History::samples(device, metric, seconds): points (age in ms, value), oldest first
+History::changed -> Graph.advance() -> refresh() -> History::samples(device, metric, seconds): points (age in ms, value), oldest first
   -> xAt(age), yAt(value) -> line(): a smooth path -> Shape, clipped to the graph's area
 ```
 
 ## How a graph is drawn
 | Part | Rule |
 |---|---|
-| across | `xAt()`: by the real age of the point, not by its number. The right edge is the newest reading. A longer interval gives fewer points, not another scale |
+| across | `xAt()`: by the real age of the point, not by its number. A longer interval gives fewer points, not another scale |
+| movement | `advance()`: the lines and areas flow left at an even speed (`slide`), one reading behind, so the newest value slides in from the right. The width then stands for one reading less than is kept (`spanMs`). With the desktop's animations off they step once for each reading |
 | up | `ceiling`. Percent: always 100. With `zoom: true`: the first of 5, 10, 20, 50, 100 that is 5 % above the highest point. Other units: the next round number, `niceCeiling()` in `backend/units.md`. The bottom is always 0 |
 | line | `line()`: a smooth curve through every value (monotone cubic). It never swings above or below the values beside it |
 | area | below the first line only: areas on each other would hide lines |
@@ -72,4 +73,4 @@ and there was none in this time; `unanswered` says instead why, when the reading
 `test_models`: `historyUsesElapsedTime()`, `historyKeepsAFixedNumberOfValues()`; `test_format`: `roundTopsOfGraphs()`; `app_steady`; pictures of `app_tour`.
 
 
-Verified: 07995c8208ba
+Verified: 9418005732a1

@@ -57,4 +57,4 @@ Names: the chip's name from `kChips` (or the driver's), a number when there are 
 `test_collectors`: `aSensorSaysWhatItMeasures()`, `sensorsAreNamedAndOrdered()`.
 
 
-Verified: 9fa8e83ae792
+Verified: fc25c75f0235

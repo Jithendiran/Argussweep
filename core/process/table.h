@@ -30,9 +30,9 @@ enum ProcessFlag : std::uint32_t {
 
 // What a process does with one particular device. The id is the one the collectors give the device.
 struct DeviceUse {
-    std::string device;       // "net:NAME", "volume:MAJOR:MINOR", "gpu:cardN" or "memory"
-    double first = 0;         // net: download B/s. gpu: usage in %. memory: fetched from RAM, B/s.
-    double second = 0;        // net: upload B/s. gpu: graphics memory in bytes.
+    std::string device;       // "net:NAME", "volume:MAJOR:MINOR", "gpu:cardN", "gpu-memory:cardN" or "memory"
+    double first = 0;         // net: download B/s. gpu: usage in %. gpu-memory: reserved bytes. memory: fetched from RAM, B/s.
+    double second = 0;        // net: upload B/s. gpu: graphics memory in bytes. gpu-memory: shared bytes.
     std::uint32_t count = 0;  // net: connections. volume: open files.
 };
 

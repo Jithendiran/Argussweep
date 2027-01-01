@@ -47,6 +47,8 @@ const QDBusArgument &operator>>(const QDBusArgument &in, Process &p)
     p.uses.clear();
     p.openFiles = 0;
     p.memoryRead = 0;
+    p.gpuReserved = p.gpuShared = 0;
+    p.gpuSplit = false;
     in.beginArray();
     while (!in.atEnd()) {
         DeviceUse use;
@@ -57,6 +59,11 @@ const QDBusArgument &operator>>(const QDBusArgument &in, Process &p)
             p.openFiles += use.count;
         else if (use.device == u"memory")
             p.memoryRead = use.first;
+        else if (use.device.startsWith(u"gpu-memory:")) {
+            p.gpuSplit = true;
+            p.gpuReserved += quint64(use.first);
+            p.gpuShared += quint64(use.second);
+        }
         p.uses.append(std::move(use));
     }
     in.endArray();

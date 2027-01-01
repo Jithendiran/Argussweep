@@ -1,7 +1,10 @@
 // Every unit and every choice the settings offer.
 #include "client/format.h"
+#include "client/unit_settings.h"
 
+#include <KConfig>
 #include <QLocale>
+#include <QTemporaryDir>
 #include <QTest>
 
 using namespace argussweep::client;
@@ -74,6 +77,45 @@ private Q_SLOTS:
         QCOMPARE(text(u"net.send.total"_s, u"bytes"_s, choices), u"2.0 GB"_s);
         QCOMPARE(text(u"process.io.read_bytes"_s, u"bytes"_s, choices), u"2.0 GB"_s);
         QCOMPARE(text(u"net.send.rate"_s, u"bytes/s"_s, choices), u"16.0 Gbit/s"_s);
+    }
+    // Texts that a collector or the service already wrote with a size in them, and speeds of a connection.
+    void writtenSizesAndLinkSpeeds()
+    {
+        const auto text = [](const QString &id, const QString &unit, const QVariant &value, const UnitChoices &choices) {
+            const MetricInfo info{.id = id, .label = {}, .unit = unit, .access = {}, .section = {}, .source = {}, .help = {}};
+            return formatReading({id, ReadingStatus::Ok, value}, info, choices);
+        };
+        const QString caches = u"6 × 32 KiB · 2 × 1 MiB"_s;
+        const UnitChoices decimal{.memory = {DataUnit::Decimal}};
+        QCOMPARE(text(u"cpu.cache.l1d"_s, u"text"_s, caches, {}), caches);  // as written while nothing is chosen
+        QCOMPARE(text(u"cpu.cache.l1d"_s, u"text"_s, caches, decimal), u"6 × 32.8 kB · 2 × 1.0 MB"_s);
+        QCOMPARE(text(u"cpu.model"_s, u"text"_s, caches, decimal), caches);
+        QCOMPARE(formatLimit(u"8 MiB"_s), u"8 MiB"_s);
+        QCOMPARE(formatLimit(u"8 MiB"_s, decimal), u"8.4 MB"_s);
+        QCOMPARE(formatLimit(u"524288"_s), u"524,288"_s);
+        QCOMPARE(formatLimit(u"2000000 µs"_s), u"2,000,000 µs"_s);
+        QCOMPARE(formatLimit(u"No limit"_s), u"No limit"_s);
+        QCOMPARE(formatLimit(u"Open files"_s), u"Open files"_s);
+        const UnitChoices bytes{.networkSpeed = {DataUnit::Decimal}};
+        QCOMPARE(text(u"net.link_speed"_s, u"bits/s"_s, 480e6, {}), u"480 Mbit/s"_s);
+        QCOMPARE(text(u"net.link_speed"_s, u"bits/s"_s, 480e6, bytes), u"60.0 MB/s"_s);
+        QCOMPARE(text(u"usb.speed"_s, u"bits/s"_s, 480e6, bytes), u"480 Mbit/s"_s);  // a USB speed is a name
+    }
+    // The choices the window saved are what the command line reads.
+    void savedUnitChoices()
+    {
+        const QTemporaryDir folder;
+        KConfig file(folder.filePath(u"settings"_s), KConfig::SimpleConfig);
+        KConfigGroup general = file.group(u"General"_s);
+        QCOMPARE(unitChoices(readUnitSettings(general)).temperature, TemperatureUnit::Fahrenheit);  // en_US
+        general.writeEntry("Temperature", 0);
+        general.writeEntry("MemoryUnit", 1);
+        general.writeEntry("MemorySize", 99);  // not in its list
+        const UnitChoices choices = unitChoices(readUnitSettings(general));
+        QCOMPARE(choices.temperature, TemperatureUnit::Celsius);
+        QCOMPARE(choices.memory.unit, DataUnit::Decimal);
+        QCOMPARE(choices.memory.size, Magnitude::Automatic);
+        QCOMPARE(choices.networkSpeed.unit, DataUnit::Bits);
     }
     void roundTopsOfGraphs()
     {

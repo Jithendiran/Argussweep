@@ -56,9 +56,9 @@ QtObject {
                          metrics: ["kernel.stalls", "kernel.oom_kills", "swap/swap.in.rate", "swap/swap.out.rate"], onlyKnown: true}]},
                     {type: "DevicesBlock", title: i18n("What the kernel keeps in memory"), subtitle: i18n("The kinds of records that take the most"),
                      kinds: ["kernel-cache"], nameTitle: i18n("What it holds"), sort: "kernel.cache.size", descending: true,
-                     empty: i18n("Unlock the details to see what the kernel keeps in its memory."), columns: [
+                     locked: i18n("Unlock the details to see what the kernel keeps in its memory."), columns: [
                         {metric: "kernel.cache.count", title: i18n("Records")}, {metric: "kernel.cache.size", title: i18n("Size")},
-                        {metric: "kernel.cache.size", title: i18n("Share"), meter: true, of: "kernel.memory", id: "share"}]}]},
+                        {metric: "kernel.cache.size", title: i18n("Share"), meter: true, of: "kernel.memory", id: "share", help: i18n("Its part of all memory the kernel uses.")}]}]},
                 {title: i18n("Modules"), blocks: [
                     {type: "DevicesBlock", title: i18n("Loaded modules"), subtitle: i18n("Drivers and other parts of Linux, loaded when they were needed"),
                      kinds: ["kernel-module"], nameTitle: i18n("Module"), filter: true, sort: "module.size", descending: true, columns: [
@@ -234,7 +234,7 @@ QtObject {
                      more: {title: i18n("Traffic totals since power-on"), sections: ["total"]}}]},
                 {type: "DevicesBlock", title: i18n("Paired devices"), subtitle: i18n("Select a device to see its details."), kinds: ["bluetooth", "bluetooth-paired"], ofPage: true, inspect: true,
                  nameTitle: i18n("Device"), empty: i18n("No device is paired"), columns: [
-                    {role: "type", title: i18n("Kind"), text: true}, {metric: "bluetooth.state", title: i18n("State"), text: true}, {metric: "bluetooth.profile", title: i18n("Profile in use"), text: true},
+                    {role: "type", title: i18n("Kind"), text: true, help: i18n("What sort of device it is.")}, {metric: "bluetooth.state", title: i18n("State"), text: true}, {metric: "bluetooth.profile", title: i18n("Profile in use"), text: true},
                     {metric: "bluetooth.codec", title: i18n("Codec"), text: true}, {metric: "battery.charge", title: i18n("Battery")}]},
                 {type: "CardsBlock", cards: [
                     {title: i18n("Operating configuration"), sections: ["configuration"]},
@@ -246,10 +246,10 @@ QtObject {
             kinds: ["audio-output", "audio-input", "camera"], noPicker: true,
             blocks: [
                 {type: "DevicesBlock", title: i18n("Outputs, microphones and cameras"), kinds: ["audio-output", "audio-input", "camera"], nameTitle: i18n("Device"), columns: [
-                    {role: "kind", title: i18n("Kind"), text: true}, {metric: "media.state", title: i18n("State"), text: true}]},
+                    {role: "kind", title: i18n("Kind"), text: true, help: i18n("What sort of device it is.")}, {metric: "media.state", title: i18n("State"), text: true}]},
                 {type: "DevicesBlock", title: i18n("Active streams"), kinds: ["audio-playing", "audio-recording", "camera-user"], nameTitle: i18n("App"),
                  empty: i18n("No program is playing, recording or using a camera"), columns: [
-                    {role: "kind", title: i18n("What it does"), text: true}, {metric: "media.device", title: i18n("Device"), text: true}, {metric: "media.state", title: i18n("State"), text: true}]},
+                    {role: "kind", title: i18n("What it does"), text: true, help: i18n("Playing, recording or using a camera.")}, {metric: "media.device", title: i18n("Device"), text: true}, {metric: "media.state", title: i18n("State"), text: true}]},
                 {type: "NoteBlock", title: i18n("What this page can show"),
                  text: i18n("PipeWire names the browser, but not the website inside it. Programs that open a camera directly are marked with a camera in the list of processes.")},
                 {type: "ProgramsBlock", table: "media"}
@@ -258,7 +258,7 @@ QtObject {
         sensors: {
             title: i18n("Fans and board"), subtitle: i18n("Fan speeds, and what the motherboard measures by itself."), kinds: ["sensor"], noPicker: true,
             blocks: [{type: "FansBlock"},
-                {type: "DevicesBlock", title: i18n("Motherboard sensors"), kinds: ["sensor"], nameTitle: i18n("Sensor"), columns: [{role: "mainValue", title: i18n("Value")}]}]
+                {type: "DevicesBlock", title: i18n("Motherboard sensors"), kinds: ["sensor"], nameTitle: i18n("Sensor"), columns: [{role: "mainValue", title: i18n("Value"), help: i18n("What the sensor measures now.")}]}]
         },
         power: {
             title: i18n("Battery"), subtitle: i18n("Charge, power, health and charge cycles."), kinds: ["battery", "battery-device"], pickTitle: i18n("Battery"),
@@ -285,7 +285,7 @@ QtObject {
         swap: {title: i18n("What is in swap"), subtitle: i18n("Programs with memory in swap."), show: ProcessModel.UsesSwap, sort: ProcessModel.BySwap, columns: ["swap", "memory", "user"],
                extra: ["pid"], empty: i18n("Nothing is in swap")},
         gpu: {title: i18n("Apps using this graphics device"), subtitle: i18n("Their share of the graphics and the memory they keep there. Graphics drivers do not report how much data each program moves."), byDevice: true, sort: ProcessModel.ByGpu,
-              columns: ["gpu", "gpuMemory", "user"], extra: ["pid"], admin: true, empty: i18n("No program uses this graphics device")},
+              columns: ["gpu", "gpuReserved", "gpuShared", "gpuMemory", "user"], extra: ["pid"], admin: true, empty: i18n("No program uses this graphics device")},
         npu: {title: i18n("Programs with the neural processor open"), subtitle: i18n("The driver does not say how busy each of them keeps it."), show: ProcessModel.UsesNpu, sort: ProcessModel.ByName,
               columns: ["user", "pid"], admin: true, empty: i18n("No program has the neural processor open")},
         disk: {title: i18n("Programs with files open on this drive"),

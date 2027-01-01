@@ -40,9 +40,9 @@ The costly steps are spread: a process has its turn when (scan number + PID) div
 | swapBytes | `status`, VmSwap | |
 | readRate, writeRate, readBytes, writtenBytes | `io`: read_bytes, write_bytes | read: what came from a drive. Written: counted when the program writes; Linux brings it to the drive up to 30 seconds later. The speed leaves out what ended child processes had moved (`DriveCounter`) |
 | gpuPercent | `fdinfo`: drm-engine-* | busy nanoseconds per second; the busiest engine counts |
-| gpuMemoryBytes | `fdinfo`: drm-resident-* or drm-memory-* | each graphics client once for each card |
+| gpuMemoryBytes | `fdinfo`: drm-resident-* or drm-memory-* | each graphics client once for each card; also in two parts: `hardware/graphics.md` |
 | connections, receiveRate, sendRate | the socket list | `network-use.md` |
-| uses | open files | per device: "net:NAME", "gpu:cardN", "volume:MAJOR:MINOR", "memory" |
+| uses | open files | per device: "net:NAME", "gpu:cardN", "gpu-memory:cardN", "volume:MAJOR:MINOR", "memory" |
 
 Flags (`ProcessFlag`, same bits in `client/types.h`): 1 kernel thread, 2 speeds not known yet, 4 drive use hidden by Linux,
 8 open devices hidden by Linux, 16 camera, 32 graphics, 64 neural processor, 128 network, 256 reads from RAM are counted, 512 Linux does not let the user count them.
@@ -86,4 +86,4 @@ first unit it knows: `app-LAUNCHER-APPID-RANDOM.scope` and `app-APPID@RANDOM.ser
 `endedProcessesAreNotCountedTwice()`, `namesLeaveOutArguments()`; `test_base`: `processNamesCannotBreakStat()`, `appIds()`. By hand: `tests/accuracy.sh`.
 
 
-Verified: 0a697942fa22
+Verified: 24d2d274d603

@@ -62,6 +62,9 @@ struct Process {
     double receive = 0, send = 0;
     QList<DeviceUse> uses;
     quint32 openFiles = 0;  // on the volumes in `uses`
+    // The graphics memory in its two parts, on all cards. Not split when the driver or an older service does not say.
+    quint64 gpuReserved = 0, gpuShared = 0;
+    bool gpuSplit = false;
     double memoryRead = 0;  // from `uses`: fetched from RAM, bytes per second. Known only with the flag MemoryReads
     bool operator==(const Process &) const = default;
 };

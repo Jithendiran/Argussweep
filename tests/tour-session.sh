@@ -8,6 +8,9 @@ export MALLOC_PERTURB_=165   # freed memory is filled with rubbish: using it aft
 [[ -z $ADMIN && $PAGES != screenshots ]] || export DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS
 if [[ $PAGES == screenshots ]]; then
     "$BUILD/tests/app_screenshots" "$PICTURES" >"$PICTURES/tour.log" 2>&1
+elif [[ $PAGES == sweep* ]]; then
+    # shellcheck disable=SC2086
+    "$BUILD/tests/app_sweep" "$PICTURES" ${PAGES#sweep} >"$PICTURES/tour.log" 2>&1
 elif [[ $PAGES == states* ]]; then
     # shellcheck disable=SC2086
     "$BUILD/tests/app_states" "$PICTURES" ${PAGES#states} >"$PICTURES/tour.log" 2>&1

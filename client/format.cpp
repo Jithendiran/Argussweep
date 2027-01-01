@@ -2,6 +2,7 @@
 
 #include <KLocalizedString>
 #include <QLocale>
+#include <QRegularExpression>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -123,6 +124,32 @@ double roundNumber(double value)
     return 10 * power;
 }
 
+// A size that a collector or the service already wrote, such as "32 KiB", in the user's memory unit. As it stands while
+// the user has chosen none: "32 KiB" is shorter than "32.0 KiB".
+QString writtenSize(const QString &number, QStringView symbol, const QString &asWritten, const DataFormat &memory)
+{
+    if (memory.unit == DataUnit::Binary && memory.size == Magnitude::Automatic)
+        return asWritten;
+    static constexpr std::array<QStringView, 4> kWritten{u"B", u"KiB", u"MiB", u"GiB"};
+    const auto power = std::ranges::find(kWritten, symbol) - kWritten.begin();
+    return data(number.toDouble() * std::pow(kBinaryStep, static_cast<double>(power)), memory, false);
+}
+
+// Every size inside a text, as writtenSize() gives it: "6 × 32 KiB" keeps its "6 ×".
+QString writtenSizes(QString text, const DataFormat &memory)
+{
+    static const QRegularExpression size(u"([0-9]+) ([KMG]iB)"_s);
+    const auto matches = [&] {
+        QList<QRegularExpressionMatch> all;
+        for (auto it = size.globalMatch(text); it.hasNext();)
+            all.prepend(it.next());  // replaced from the end, so that the places before stay
+        return all;
+    }();
+    for (const QRegularExpressionMatch &match : matches)
+        text.replace(match.capturedStart(), match.capturedLength(), writtenSize(match.captured(1), match.capturedView(2), match.captured(), memory));
+    return text;
+}
+
 }  // namespace
 
 // Memory, drives and networks have their own settings. The id says which of them a number of bytes belongs to.
@@ -183,6 +210,16 @@ QString formatDuration(double seconds)
     return i18nc("duration: seconds", "%1 s", fixed(seconds, seconds < 10 ? 2 : 0));
 }
 
+QString formatLimit(const QString &cell, const UnitChoices &choices)
+{
+    static const QRegularExpression size(u"^([0-9]+) (B|KiB|MiB|GiB)$"_s), number(u"^([0-9]+)( µs| s)?$"_s);
+    if (const auto match = size.match(cell); match.hasMatch())
+        return writtenSize(match.captured(1), match.capturedView(2), cell, choices.memory);
+    if (const auto match = number.match(cell); match.hasMatch())
+        return QLocale().toString(match.captured(1).toULongLong()) + match.captured(2);
+    return cell;
+}
+
 QString formatNumber(QStringView unit, double value, const UnitChoices &choices)
 {
     if (!std::isfinite(value))
@@ -218,7 +255,10 @@ QString formatReading(const Reading &reading, const MetricInfo &info, const Unit
     case ReadingStatus::Failed: return i18n("Could not be read");
     }
     if (reading.value.typeId() == QMetaType::QString)
-        return reading.value.toString();
+        return info.id.startsWith(u"cpu.cache.") ? writtenSizes(reading.value.toString(), choices.memory) : reading.value.toString();
+    // The speed of a network connection is sold in bits; who chose bytes for network speed reads it in bytes too.
+    if (info.unit == u"bits/s" && info.id.startsWith(u"net.") && choices.networkSpeed.unit != DataUnit::Bits)
+        return data(reading.value.toDouble() / kBitsPerByte, choices.networkSpeed, true);
     return formatNumber(shownUnit(info), reading.value.toDouble(), choices);
 }
 

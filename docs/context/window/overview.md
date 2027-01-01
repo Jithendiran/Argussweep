@@ -16,7 +16,7 @@ Topics asked for: `cpu`, `memory`, `gpu`, `network`, `storage`, `processes`.
 |---|---|---|---|
 | Tile "Processor" with graph | `cpu` | `cpu.usage`; below: `cpu.temperature`, `cpu.frequency`, `cpu.power` | page cpu |
 | Tile "Memory" with graph | `memory` | `memory.used`, "of" `memory.total`; the graph shows `memory.usage` in percent | page memory |
-| Tile "Graphics" with graph | `first:gpu`; no card, no tile | `gpu.usage`; below: `gpu.temperature`, `gpu.vram.used` | page gpu |
+| Tile "Graphics" with graph | `first:gpu`; no card, no tile | `gpu.usage`; below: `gpu.temperature`; then "Reserved" `gpu.vram.used`, "Shared" `gpu.shared.used` | page gpu |
 | Tile "Network" with graph | `first:net,net-virtual`: a connected adapter first | `net.receive.rate` and `net.send.rate`: two lines | page network |
 | "System drive" | `named:volume:/` | `volume.usage`, `volume.free` | page storage |
 | "System load" | `cpu` | `system.load`: the averages of 1, 5 and 15 minutes | page cpu |
@@ -48,4 +48,4 @@ TopApps.qml -> ProcessModel with limit 5, order held while the pointer is on it
 `app_clicks`: `theOverviewLeadsToTheDetails()`; `app_steady`; pictures of `app_tour`.
 
 
-Verified: 486da4f0107d
+Verified: 5a4fe34580b7

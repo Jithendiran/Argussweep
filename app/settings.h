@@ -44,7 +44,7 @@ public:
         DriveSpeedUnit, DriveSpeedSize,
         NetworkSpeedUnit, NetworkSpeedSize,
         Temperature, Frequency,
-        ChoiceCount,
+        ChoiceCount,  // as many as client::kUnitSettings, in the same order
     };
     Q_ENUM(Choice)
 

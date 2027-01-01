@@ -40,11 +40,13 @@ Device ids: `service:system:NAME` and `service:user:NAME`. One more device, `ser
 answered, or "failed" when neither manager did; `ServiceModel` turns that into `loading` and `unavailable`.
 
 ## Rules
+- Each heading says under the pointer what its column is.
 - Never wait for systemd: a collector returns the last answer and sends the next question.
 - Stop and restart are always asked first: the wrong one ends the desktop session.
 - A paused service must be continued before it is stopped or restarted. The buttons follow this; the menu shows only the
   entries that fit.
 - The menu takes the service's name when it opens: the row under it may change.
+- In a narrow window the columns shrink to leave room for the names; "Belongs to" is left out.
 - systemd itself asks for the password. The helper has nothing to do with services.
 
 ## Where things live
@@ -71,4 +73,4 @@ answered, or "failed" when neither manager did; `ServiceModel` turns that into `
 `stoppingAServiceIsAskedFirst()`; `test_bus`: `everyTopic()`. By hand, every value against `systemctl`: `tests/accuracy.sh`.
 
 
-Verified: 239131374f6d
+Verified: 2b8b88f09460

@@ -19,9 +19,11 @@ Says which test proves what, how to run one, and how these notes are kept true.
 | `core/process` | `test_processes`; by hand `tests/accuracy.sh` |
 | `service/`, `bus/`, `helper/` | `test_bus`, `test_subscriptions`, `test_bluetooth`, `test_media`, `test_hostile`; by hand `tests/accuracy.sh` |
 | `client/` | `test_format`, `test_bus` |
+| `cli/` | `test_live`, `test_bus` |
 | a model or setting | `test_models` |
 | anything in `app/qml/` | `tests/run-app-tour.sh BUILD PICTURES`, then with `clicks`, `steady` and `states` |
 | `data/helper.*` | `tests/unlock-vm.sh` in a virtual machine |
+| sizes, long texts or units, before a release | `tests/run-app-tour.sh BUILD PICTURES sweep units`, then `sweep layout` |
 | the look, for the pictures of the README | `tests/run-app-tour.sh BUILD PICTURES screenshots`, then copy the `.png` to `docs/screenshots/` |
 
 ## Call stack
@@ -29,7 +31,7 @@ Says which test proves what, how to run one, and how these notes are kept true.
 scripts/test.sh -> check-comments.py -> check-notes.sh -> check-context.py -> cmake (sanitizers) -> ctest
 one program:  ctest --test-dir build-tests -R test_models --output-on-failure
 one function: dbus-run-session -- build-tests/tests/test_models groups
-the window:   run-app-tour.sh -> tour-session.sh -> kwin_wayland without a screen -> app_tour, app_clicks, app_steady, app_states, app_screenshots
+the window:   run-app-tour.sh -> tour-session.sh -> kwin_wayland without a screen -> app_tour, app_clicks, app_steady, app_states, app_screenshots, app_sweep
 ```
 `fixture.h` makes a folder that looks like `/proc` and `/sys`: a collector gets it through `SystemPaths`. No test touches the real
 services, settings or processes. The helper is tested with a stand-in for polkit (`helper_with_test_polkit.cpp`).
@@ -49,4 +51,4 @@ services, settings or processes. The helper is tested with a stand-in for polkit
 | `app_steady` reports something that moved | a place without a fixed width: `window/blocks.md` |
 
 
-Verified: 365d4036c4f2
+Verified: f992d4992347

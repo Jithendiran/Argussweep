@@ -53,7 +53,7 @@ root:     first call to ...Helper1  -> dbus-daemon -> systemd -> argussweep-help
 | One | Lives in | Which holds |
 |---|---|---|
 | name of a program, bus or settings file | `cmake/Product.cmake` | the name; `cmake/product.h.in` and the files of `data/` take it from there |
-| version | `PRODUCT_VERSION` in `cmake/Product.cmake` | for the programs and the package |
+| version | `PRODUCT_VERSION` and `PRODUCT_VERSION_STAGE` in `cmake/Product.cmake` | for the programs and the package; when to change them: `docs/RELEASING.md` |
 | source file | `CMakeLists.txt` of its folder | that it is built; QML files are in `QML_FILES` of `app/CMakeLists.txt` |
 | limit of memory, tasks or rights | `data/monitor.service.in`, `data/helper.service.in` | the limit, kept by systemd |
 | package it needs | `scripts/build-deps.txt`, `scripts/run-deps.txt` | to build and test; to run |
@@ -71,4 +71,4 @@ root:     first call to ...Helper1  -> dbus-daemon -> systemd -> argussweep-help
 `scripts/test.sh`; a build from an empty folder without a warning; `tests/unlock-vm.sh` after a change to a file for the helper.
 
 
-Verified: ff4e0f0520d8
+Verified: ed0e480b8497

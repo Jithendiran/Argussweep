@@ -24,7 +24,8 @@ ProcessInspector::refresh, at once and then every 2 seconds
   unlocked, and another user's or refused to its owner:
                          AdminAccess::details / list -> HelperService::getProcessDetails / getProcessList
      ProcessHandle::open(proc, key)  -> readProcessDetails(process)  or  readProcessList(process, list)
-ProcessInspector::showDetails -> rows with a section -> ProcessPanel.qml
+ProcessInspector::showDetails -> takeFromList() -> rows with a section -> ProcessPanel.qml
+Session::processesChanged     -> takeFromList()    the table has a new reading: the panel follows it
 TextTableModel::show          -> rows of a list
 ```
 
@@ -51,9 +52,18 @@ line of the kernel needs only a line in `core/metrics.def`.
 | environment | `readEnvironment()` | `environ`: variables given at the start |
 | limits | `readLimits()` | `limits` |
 
+The service writes sizes of limits as "8 MiB"; the window and the command line write them again in the user's memory unit
+and group the numbers (`formatLimit()`, `backend/units.md`).
+
 At most 2,000 rows; then `cut` is true and the panel says so. EACCES gives "needs administrator", a missing file "not reported".
 
 ## On the panel
+State, threads, memory in RAM, swap, priority and the drive totals are also columns of the table, which is read at other
+moments. The panel takes them from the table's list (`takeFromList()`), so that the two never disagree. A locked value stays
+locked; after the process has ended its last values stay.
+Graphics memory (total, with reserved and shared set in under it) and "Files on drives" are known to the list alone:
+`listedRows()` adds them. "All
+open, any kind" (`process.open_files`) counts everything in `fd`, and the tab with that list is "All open".
 Groups, by `sectionOf()` and `placeOf()`: At a glance (open), Memory, Drives, Processor time, Identity, Rights and protection
 (closed). What the user opened stays open for the next process. Values that are not reported are left out here.
 "Variables" can contain passwords: shown only after a click, and hidden again for the next process.
@@ -72,6 +82,7 @@ Groups, by `sectionOf()` and `placeOf()`: At a glance (open), Memory, Drives, Pr
 | single value | a line in `core/metrics.def` | id, label, unit |
 | | `kKeyValueFiles`, `kTextFiles`, `kLinks` or `appendStat()` in `core/process/details.cpp` | the file it is read from |
 | | `kPlaced` in `app/process_inspector.cpp` | its group and place on the panel; without a line the id decides |
+| value also in the table | `takeFromList()` in `app/process_inspector.cpp` | taken from the table's list |
 | list | `ProcessList` in `core/process/lists.h`, `kListNames` in `core/process/lists.cpp` | the list and its name on D-Bus |
 | | `readProcessList()` and its own function in `core/process/lists.cpp` | its columns and rows |
 | | `app/qml/ProcessPanel.qml` | its tab |
@@ -92,8 +103,9 @@ Compare with `argussweepctl process PID`.
 
 ## Tests
 `test_processes`: `ownProcess()`, `lists()`, `otherUsersProcessNeedsAdmin()`; `test_models`: `protectedDetailsAreLockedAtFirst()`,
-`ownProtectedProcessIsAskedThroughTheHelper()`;
+`ownProtectedProcessIsAskedThroughTheHelper()`,
+`theSidePanelAgreesWithTheTable()`;
 `app_clicks`: `searchAndOpenAProcess()`; `test_hostile`: `processes()`.
 
 
-Verified: 7473da1ee1a5
+Verified: 3504d43e51ba

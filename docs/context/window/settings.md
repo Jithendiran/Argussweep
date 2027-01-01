@@ -24,6 +24,7 @@ language are not here: they come from the desktop.
 | Sidebar as icons, "Hardware" folded | SidebarCollapsed, HardwareFolded | off | `Sidebar.qml` |
 
 Group "Columns": the columns chosen for each table, by its name. Group "ColumnWidths": widths in pixels by "table/column".
+Group "Terminal": the columns and widths of the live view, in characters: `backend/live-view.md`.
 A second copy for development has a file of its own: `backend/installation.md`.
 
 ## Call stack
@@ -56,11 +57,11 @@ In the lists of data units one entry is two settings: `choice` is the way of cou
 |---|---|
 | A choice is not kept | is the file writable? `Settings::store()` calls `sync()` |
 | A choice has no effect until the page is opened again | the binding does not name the setting |
-| Temperature in Fahrenheit at first | follows the country set in the desktop: `defaultChoice()` |
+| Temperature in Fahrenheit at first | follows the country set in the desktop: `defaultValue()` in `client/unit_settings.cpp` |
 
 ## Tests
 `test_models`: `settingsAreSavedAndStayInRange()`, `aDamagedSettingsFile()`, `chosenColumnsAndWidthsAreKept()`; `app_clicks`:
 `settingsAreTakenAtOnce()`, `unitsFollowTheSettings()`.
 
 
-Verified: 6fdabf0db569
+Verified: 59db18a87801

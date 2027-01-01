@@ -64,4 +64,4 @@ Until the first answer `collect()` returns the device `bluetooth:status` with th
 `test_bluetooth`: all; `test_bus`: `everyTopic()`.
 
 
-Verified: 12817017e1d0
+Verified: 2a1f463d0384

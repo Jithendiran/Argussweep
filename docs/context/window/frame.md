@@ -42,7 +42,11 @@ folded to icons, and that "Hardware" is folded, is saved in the settings.
 - A page fades in once it has something to show, at the latest after 1.5 seconds (`Page.qml`).
 - Choosing another device on a page closes the details: they belong to the one before (`DevicePage.qml`).
 - Every popup is an `AppDialog`.
-- In a narrow window the lock button shows its icon only.
+- In a window too low for Kirigami's slide-in a popup appears without it: Qt would report a binding loop (`AppDialog.qml`).
+- In a narrow window the lock button shows its icon only, and a long title takes a second line.
+- A page that does not scroll as a whole (apps, services) has a `leastHeight`: in a lower window it scrolls too, so that its
+  list keeps some rows.
+- The question before a service is stopped names it as the list does, without ".service".
 - Closing the details sets `inspector.kind` to ""; nothing is read for them any more.
 - The same panel stays for the next process, so that folded groups and the scroll position stay.
 - Ending without saving and stopping a service are always asked first, here and nowhere else.
@@ -73,4 +77,4 @@ folded to icons, and that "Hardware" is folded, is saved in the settings.
 `aNarrowWindowKeepsEveryTool()`; `app_states` opens every dialog and menu.
 
 
-Verified: 0c26f65e3651
+Verified: cc4a23dd6ba0
